@@ -1,0 +1,8 @@
+User(id, nom, email, motdepasse)
+Role(id, nom)
+RoleUser(id, idRole, idUser)
+Category(id, nom) (Burger, Boisson)
+Product(id, nom, idCategorie, prix)
+Customer(id, nom, email) 
+Order(id, idCustomer | null, date, total)
+OrderLine (id, idOrder, idProduct, quantite)
