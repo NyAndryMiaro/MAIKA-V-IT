@@ -7,12 +7,10 @@ namespace App\Model;
 use flight\ActiveRecord;
 
 /**
- * Example ActiveRecord model for the posts table.
- *
- * @property int         $id
- * @property string      $nom
- * @property int         $id_categorie
- * @property float       $prix
+ * @property int    $id
+ * @property string $nom
+ * @property int    $idCategorie
+ * @property float  $prix
  *
  * @link https://docs.flightphp.com/awesome-plugins/active-record
  */
