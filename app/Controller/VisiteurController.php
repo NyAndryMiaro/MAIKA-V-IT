@@ -56,7 +56,7 @@ class VisiteurController
 
         if (!$product || empty($product->id)) {
             $this->app->response()->status(404);
-            $this->app->render('visiteur/detail.twig', [
+            $this->app->render('erreur/404.twig', [
                 'error'   => 'Produit introuvable.',
                 'product' => null,
             ]);
