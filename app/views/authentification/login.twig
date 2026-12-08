@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion</title>
+</head>
+<body>
+    {% if error is defined and error %}
+        <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    <form action="/login" method="post">
+        <p>
+            <label for="email">Email :</label>
+            <input type="email" name="email" id="email" value="{{ last_email|default('') }}" required>
+        </p>
+
+        <p>
+            <label for="mdp">Mot de passe :</label>
+            <input type="password" name="mdp" id="mdp" required>
+        </p>
+
+        <input type="submit" value="Se connecter">
+    </form>
+
+    <p>Mot de passe oublié ? <a href="/reset-password">Réinitialiser le mot de passe</a></p>
+    <p>Pas encore de compte ? <a href="/register">S'inscrire</a></p>
+</body>
+</html>

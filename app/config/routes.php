@@ -10,13 +10,14 @@
 
 use App\Controller\HomeController;
 use App\Controller\VisiteurController;
+use App\Controller\LoginController;
 use App\Controller\PostController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
-    $router->get('/', [HomeController::class, 'index']);
+    $router->get('/', [LoginController::class, 'index']);
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {
@@ -28,11 +29,10 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
         });
 
-        // $router->get('/visiteur/product/liste', [VisiteurController::class, 'liste']);
-        // $router->get('/visiteur/product/liste/@page:[0-9]+', [VisiteurController::class, 'liste']);
         $router->get('/visiteur/product/liste', [VisiteurController::class, 'liste']);
         $router->get('/visiteur/product/liste/', [VisiteurController::class, 'liste']);
-
         $router->get('/visiteur/product/detail/@id:[0-9]+', [VisiteurController::class, 'detail']);
+
+        $router->post('/login', [LoginController::class, 'login']);
     }
 }, [SecurityHeadersMiddleware::class]);
