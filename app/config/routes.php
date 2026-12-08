@@ -41,5 +41,10 @@ $router->group('', function (Router $router) use ($config) {
 
         $router->get('/inscription', [InscriptionController::class, 'formulaire']);
         $router->post('/inscription', [InscriptionController::class, 'inscrire']);
+
+        $router->get('/home', [HomeController::class, 'index']);
+    
     }
+
+
 }, [SecurityHeadersMiddleware::class]);
