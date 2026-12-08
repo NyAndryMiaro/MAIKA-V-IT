@@ -11,6 +11,7 @@
 use App\Controller\HomeController;
 use App\Controller\VisiteurController;
 use App\Controller\PostController;
+use App\Controller\CommandeController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
@@ -28,7 +29,15 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
         });
 
+        // $router->get('/visiteur/product/liste', [VisiteurController::class, 'liste']);
+        // $router->get('/visiteur/product/liste/@page:[0-9]+', [VisiteurController::class, 'liste']);
         $router->get('/visiteur/product/liste', [VisiteurController::class, 'liste']);
+        $router->get('/visiteur/product/liste/', [VisiteurController::class, 'liste']);
+
         $router->get('/visiteur/product/detail/@id:[0-9]+', [VisiteurController::class, 'detail']);
+
+        $router->get('/commande/creerForm', [CommandeController::class, 'creerCommande']);
+        $router->post('/commande/create', [CommandeController::class, 'creer']);
+
     }
 }, [SecurityHeadersMiddleware::class]);
