@@ -9,6 +9,7 @@
  */
 
 use App\Controller\HomeController;
+use App\Controller\VisiteurController;
 use App\Controller\PostController;
 use App\Controller\VisiteurController;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -17,6 +18,9 @@ use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
+
+    $router->get('/detail/@id:[0-9]+', [VisiteurController::class, 'detail']);
+
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {

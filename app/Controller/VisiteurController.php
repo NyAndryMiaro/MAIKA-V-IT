@@ -40,6 +40,35 @@ class VisiteurController
         ]);
     }
 
+    public function detail(string $id_product): void
+    {
+        if (!ctype_digit($id_product) || (int) $id_product <= 0) {
+            $this->app->response()->status(400);
+            $this->app->render('visiteur/detail.twig', [
+                'error'   => 'Identifiant invalide.',
+                'product' => null,
+            ]);
+            return;
+        }
+
+        $productModel = new Product($this->db);
+        $product = $productModel->find((int) $id_product);
+
+        if (!$product || empty($product->id)) {
+            $this->app->response()->status(404);
+            $this->app->render('visiteur/detail.twig', [
+                'error'   => 'Produit introuvable.',
+                'product' => null,
+            ]);
+            return;
+        }
+
+        $this->app->render('visiteur/detail.twig', [
+            'error'   => null,
+            'product' => $product->getData(),
+        ]);
+    }
+
     // public function index(): void
     // {
     //     $post = new Post($this->db);

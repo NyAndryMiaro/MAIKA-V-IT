@@ -11,6 +11,8 @@ use flight\ActiveRecord;
  * @property string $nom
  * @property int    $idCategorie
  * @property float  $prix
+ *
+ * @link https://docs.flightphp.com/awesome-plugins/active-record
  */
 class Product extends ActiveRecord
 {
