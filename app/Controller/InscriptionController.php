@@ -7,6 +7,8 @@ namespace App\Controller;
 use App\Model\User;
 use flight\database\SimplePdo;
 use flight\Engine;
+use App\Model\Role;
+use App\Model\RoleUser;
 
 class InscriptionController
 {
@@ -76,23 +78,43 @@ class InscriptionController
             return;
         }
 
-        try {
-            $user = new User($this->db);
-            $user->nom        = $nom;
-            $user->email      = $email;
-            $user->motdepasse = password_hash($motdepasse, PASSWORD_DEFAULT);
-            $user->insert();
-        } catch (\PDOException $e) {
-            // 23000 / 23505 : contrainte d'unicité (deux inscriptions simultanées)
-            $doublon = in_array((string) $e->getCode(), ['23000', '23505'], true);
+try {
+    // Utilisateur et rôle sont enregistrés ensemble : tout ou rien
+    $this->db->beginTransaction();
 
-            $this->app->response()->status($doublon ? 400 : 500);
-            $this->afficher([
-                'erreurs' => [$doublon ? 'Cet email est déjà utilisé.' : 'Erreur lors de l\'inscription.'],
-                'anciens' => $anciens,
-            ]);
-            return;
-        }
+    $role = new Role($this->db);
+    $role->eq('nom', 'Utilisateur')->find();
+
+    if (!$role->isHydrated()) {
+        throw new \RuntimeException('Le rôle Utilisateur est absent de la base.');
+    }
+
+    $user = new User($this->db);
+    $user->nom        = $nom;
+    $user->email      = $email;
+    $user->motdepasse = password_hash($motdepasse, PASSWORD_DEFAULT);
+    $user->insert();
+
+    $roleUser = new RoleUser($this->db);
+    $roleUser->idUser = (int) $user->id;
+    $roleUser->idRole = (int) $role->id;
+    $roleUser->insert();
+
+    $this->db->commit();
+} catch (\Throwable $e) {
+    if ($this->db->inTransaction()) {
+        $this->db->rollBack();
+    }
+
+    $doublon = $e instanceof \PDOException && (string) $e->getCode() === '23000';
+
+    $this->app->response()->status($doublon ? 400 : 500);
+    $this->afficher([
+        'erreurs' => [$doublon ? 'Cet email est déjà utilisé.' : 'Erreur lors de l\'inscription.'],
+        'anciens' => $anciens,
+    ]);
+    return;
+}
 
         $this->app->redirect('/inscription?succes=1');
     }
