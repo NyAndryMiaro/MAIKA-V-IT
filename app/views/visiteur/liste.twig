@@ -14,17 +14,17 @@
         <table border="1" cellpadding="6">
             <thead>
                 <tr>
-                    <th>#</th>
                     <th>Nom</th>
                     <th>Prix</th>
+                    <th>Detail</th>
                 </tr>
             </thead>
             <tbody>
                 {% for product in products %}
                     <tr>
-                        <td>{{ product.id }}</td>
                         <td>{{ product.nom }}</td>
                         <td>{{ product.prix|number_format(2, ',', ' ') }}</td>
+                        <td><a href="/visiteur/product/detail/{{ product.id }}">Details</a></td>
                     </tr>
                 {% endfor %}
             </tbody>
