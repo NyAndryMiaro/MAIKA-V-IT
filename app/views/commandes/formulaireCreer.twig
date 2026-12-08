@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulaire creation de commande</title>
+</head>
+<body>
+    <h1>Nouvelle commande</h1>
+
+    {% if error %}
+        <p style="color: red;">{{ error }}</p>
+    {% endif %}
+
+    <form action="/commande/create" method="post" id="form-commande">
+
+        <fieldset>
+            <legend>Client (facultatif)</legend>
+            <p>
+                <label for="clientNom">Nom</label>
+                <input type="text" name="client[nom]" id="clientNom">
+            </p>
+            <p>
+                <label for="clientEmail">Email</label>
+                <input type="email" name="client[email]" id="clientEmail">
+            </p>
+        </fieldset>
+
+        <h2>Lignes de commande</h2>
+
+        <table border="1" cellpadding="6">
+            <thead>
+                <tr>
+                    <th>Produit</th>
+                    <th>Quantité</th>
+                    <th>Prix unitaire</th>
+                    <th>Sous-total</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="lignes"></tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3"><strong>Total</strong></td>
+                    <td colspan="2"><strong id="total">0,00</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <p><button type="button" id="btn-ajouter">+ Ajouter une ligne</button></p>
+
+        <p>
+            <button type="submit">Enregistrer la commande</button>
+            <a href="/visiteur/product/liste">Annuler</a>
+        </p>
+    </form>
+
+    <template id="modele-ligne">
+        <tr class="ligne">
+            <td>
+                <select name="lignes[__INDEX__][idProduct]" class="select-produit" required>
+                    <option value="">-- Choisir un produit --</option>
+                    {% for product in products %}
+                        <option value="{{ product.id }}" data-prix="{{ product.prix }}">{{ product.nom }}</option>
+                    {% endfor %}
+                </select>
+            </td>
+            <td>
+                <input type="number" name="lignes[__INDEX__][quantite]"
+                       class="input-quantite" min="0.01" step="any" value="1" required>
+            </td>
+            <td class="prix-unitaire">0,00</td>
+            <td class="sous-total">0,00</td>
+            <td><button type="button" class="btn-supprimer">Supprimer</button></td>
+        </tr>
+    </template>
+
+    <script nonce="{{ csp_nonce }}">
+        (function () {
+            const tbody = document.getElementById('lignes');
+            const modele = document.getElementById('modele-ligne');
+            const totalEl = document.getElementById('total');
+            let index = 0;
+
+            const format = (n) => n.toLocaleString('fr-FR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+
+            function recalculer() {
+                let total = 0;
+                tbody.querySelectorAll('.ligne').forEach((ligne) => {
+                    const select = ligne.querySelector('.select-produit');
+                    const option = select.options[select.selectedIndex];
+                    const prix = parseFloat(option.dataset.prix || '0');
+                    const qte = parseFloat(ligne.querySelector('.input-quantite').value || '0');
+                    const sousTotal = prix * qte;
+
+                    ligne.querySelector('.prix-unitaire').textContent = format(prix);
+                    ligne.querySelector('.sous-total').textContent = format(sousTotal);
+                    total += sousTotal;
+                });
+                totalEl.textContent = format(total);
+            }
+
+            function ajouterLigne() {
+                tbody.insertAdjacentHTML('beforeend', modele.innerHTML.replaceAll('__INDEX__', index++));
+                recalculer();
+            }
+
+            document.getElementById('btn-ajouter').addEventListener('click', ajouterLigne);
+            tbody.addEventListener('input', recalculer);
+            tbody.addEventListener('change', recalculer);
+
+            tbody.addEventListener('click', (e) => {
+                if (e.target.classList.contains('btn-supprimer')) {
+                    e.target.closest('.ligne').remove();
+                    recalculer();
+                }
+            });
+
+            ajouterLigne();
+
+            document.getElementById('form-commande').addEventListener('submit', (e) => {
+                if (tbody.querySelectorAll('.ligne').length === 0) {
+                    e.preventDefault();
+                    alert('Ajoute au moins une ligne de produit.');
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
