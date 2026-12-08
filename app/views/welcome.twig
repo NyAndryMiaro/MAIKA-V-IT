@@ -4,6 +4,9 @@
 
 {% block body %}
 <div class="card">
+    <form action="/logout" method="post" style="display:inline; float:right;">
+        <button type="submit">Se déconnecter</button>
+    </form>
     <h1>Welcome to FlightPHP</h1>
     {% if message %}
         <p>{{ message }}</p>
@@ -18,7 +21,7 @@
     <ol>
         <li>Read <code>AGENTS.md</code> for AI-friendly project rules</li>
         <li>Run <code>php runway migrate</code> to create the sample posts table</li>
-        <li>Open <a href="{{ base_url }}posts">/posts</a> for the ActiveRecord example</li>
+        <li>Open <a href="/posts">/posts</a> for the ActiveRecord example</li>
         <li>Add a route in <code>app/config/routes.php</code> and a controller under <code>App\Controller</code></li>
     </ol>
 </div>

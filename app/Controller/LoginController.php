@@ -65,4 +65,12 @@ class LoginController
 
         $this->app->redirect('/home');
     }
+
+    public function logout(): void
+    {
+        unset($_SESSION['user_id'], $_SESSION['user_nom']);
+
+        $this->app->redirect('/');
+    }
+
 }

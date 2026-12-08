@@ -36,6 +36,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/visiteur/product/detail/@id:[0-9]+', [VisiteurController::class, 'detail']);
 
         $router->post('/login', [LoginController::class, 'login']);
+        $router->post('/logout', [LoginController::class, 'logout']);
+
         $router->get('/commande/creerForm', [CommandeController::class, 'creerCommande']);
         $router->post('/commande/create', [CommandeController::class, 'creer']);
 
