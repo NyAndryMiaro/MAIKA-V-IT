@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>{% if product %}{{ product.nom }}{% else %}Détail produit{% endif %}</title>
+</head>
+<body>
+    <h1>Détail du produit</h1>
+
+    {% if error %}
+        <p>{{ error }}</p>
+    {% elseif product %}
+        <ul>
+            <li>ID : {{ product.id }}</li>
+            <li>Nom : {{ product.nom }}</li>
+            <li>Catégorie : {{ product.id_categorie }}</li>
+            <li>Prix : {{ product.prix }}</li>
+        </ul>
+    {% else %}
+        <p>Aucun produit à afficher.</p>
+    {% endif %}
+
+    <p><a href="/">Retour à l'accueil</a></p>
+</body>
+</html>

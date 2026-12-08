@@ -9,6 +9,7 @@
  */
 
 use App\Controller\HomeController;
+use App\Controller\VisiteurController;
 use App\Controller\PostController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
@@ -26,5 +27,8 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
         });
+
+        $router->get('/visiteur/product/liste', [VisiteurController::class, 'liste']);
+        $router->get('/visiteur/product/detail/@id:[0-9]+', [VisiteurController::class, 'detail']);
     }
 }, [SecurityHeadersMiddleware::class]);
