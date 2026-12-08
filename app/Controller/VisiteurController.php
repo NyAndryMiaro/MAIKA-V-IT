@@ -30,13 +30,20 @@ class VisiteurController
         $this->db = $db;
     }
 
-    public function liste(): void {
-        $category = new Category($this->db);
-        $products = new Product($this->db);
-
-        $this->app->render('visiteur/liste', [
-            'category' => $category->findAll(),
-            'products' => $products->findAll(),
+    public function liste(): void
+    {
+        $query = $this->app->request()->query;
+        $rawPage = $query['page'] ?? '1';
+    
+        $page = ctype_digit((string) $rawPage) ? max(1, (int) $rawPage) : 1;
+    
+        $category = (new Category($this->db))->findAll();
+        $product  = (new Product($this->db))->findPages($page, 2);
+    
+        $this->app->render('visiteur/liste.twig', [
+            'categories' => $category,
+            'products'   => $product,
+            'page'       => $page,
         ]);
     }
 

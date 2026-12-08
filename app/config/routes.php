@@ -28,7 +28,11 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
         });
 
+        // $router->get('/visiteur/product/liste', [VisiteurController::class, 'liste']);
+        // $router->get('/visiteur/product/liste/@page:[0-9]+', [VisiteurController::class, 'liste']);
         $router->get('/visiteur/product/liste', [VisiteurController::class, 'liste']);
+        $router->get('/visiteur/product/liste/', [VisiteurController::class, 'liste']);
+
         $router->get('/visiteur/product/detail/@id:[0-9]+', [VisiteurController::class, 'detail']);
     }
 }, [SecurityHeadersMiddleware::class]);

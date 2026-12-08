@@ -8,6 +8,8 @@
 <body>
     <h1>Liste des produits</h1>
 
+    {% set currentPage = page|default(1) %}
+
     {% if products is empty %}
         <p>Aucun produit disponible.</p>
     {% else %}
@@ -30,5 +32,21 @@
             </tbody>
         </table>
     {% endif %}
+
+    <nav aria-label="Pagination" style="margin-top: 16px;">
+        {% if currentPage > 1 %}
+            <a href="/visiteur/product/liste?page={{ currentPage - 1 }}">Précédent</a>
+        {% else %}
+            <span>Précédent</span>
+        {% endif %}
+
+        <span style="margin: 0 12px;">Page {{ currentPage }}</span>
+
+        {% if products is not empty and products|length >= 2 %}
+            <a href="/visiteur/product/liste?page={{ currentPage + 1 }}">Suivant</a>
+        {% else %}
+            <span>Suivant</span>
+        {% endif %}
+    </nav>
 </body>
 </html>
