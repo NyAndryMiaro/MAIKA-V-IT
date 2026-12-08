@@ -1,0 +1,52 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Inscription{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    label { display: block; margin-bottom: 0.25rem; }
+    input { width: 100%; padding: 0.5rem; }
+    .erreur { color: #ff6b6b; }
+    .succes { color: #51cf66; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Inscription</h1>
+
+    {% if succes %}
+        <p class="succes">Compte créé avec succès.</p>
+    {% endif %}
+
+    {% if erreurs is not empty %}
+        <ul class="erreur">
+            {% for erreur in erreurs %}
+                <li>{{ erreur }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <form action="{{ base_url }}inscription" method="post">
+        <p>
+            <label for="nom">Nom</label>
+            <input type="text" id="nom" name="nom" value="{{ anciens.nom }}" required>
+        </p>
+        <p>
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" value="{{ anciens.email }}" required>
+        </p>
+        <p>
+            <label for="motdepasse">Mot de passe</label>
+            <input type="password" id="motdepasse" name="motdepasse"
+                   minlength="8" autocomplete="new-password" required>
+        </p>
+        <p>
+            <label for="confirmation">Confirmer le mot de passe</label>
+            <input type="password" id="confirmation" name="confirmation"
+                   minlength="8" autocomplete="new-password" required>
+        </p>
+        <button type="submit">S'inscrire</button>
+    </form>
+</div>
+{% endblock %}

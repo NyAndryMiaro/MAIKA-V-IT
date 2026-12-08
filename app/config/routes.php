@@ -12,6 +12,8 @@ use App\Controller\HomeController;
 use App\Controller\VisiteurController;
 use App\Controller\LoginController;
 use App\Controller\PostController;
+use App\Controller\CommandeController;
+use App\Controller\InscriptionController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
@@ -34,5 +36,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/visiteur/product/detail/@id:[0-9]+', [VisiteurController::class, 'detail']);
 
         $router->post('/login', [LoginController::class, 'login']);
+        $router->get('/commande/creerForm', [CommandeController::class, 'creerCommande']);
+        $router->post('/commande/create', [CommandeController::class, 'creer']);
+
+        $router->get('/inscription', [InscriptionController::class, 'formulaire']);
+        $router->post('/inscription', [InscriptionController::class, 'inscrire']);
     }
 }, [SecurityHeadersMiddleware::class]);

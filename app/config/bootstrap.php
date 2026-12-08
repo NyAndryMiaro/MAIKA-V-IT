@@ -14,6 +14,7 @@
  *     → routes.php
  *     → $app->start()
  */
+date_default_timezone_set('Indian/Antananarivo');
 
 $ds = DIRECTORY_SEPARATOR;
 $projectRoot = dirname(__DIR__, 2);
