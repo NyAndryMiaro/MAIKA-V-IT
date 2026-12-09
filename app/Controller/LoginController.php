@@ -32,7 +32,7 @@ class LoginController
 
     public function index(): void
     {
-        $this->app->render('authentification/login');
+        $this->app->render('authentification/login-inscription');
     }
 
     public function login(): void

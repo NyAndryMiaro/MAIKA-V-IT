@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ page_title|default('Connexion et Inscription') }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/css/login-inscription.css">
+</head>
+<body>
+  <main class="split-frame">
+    {# COLONNE GAUCHE : CONNEXION #}
+    <section class="panel-left" aria-label="Espace Connexion">
+      <div class="auth-card card-login">
+        <span class="eyebrow-badge">ESPACE COMPTE</span>
+        <h1 class="auth-title">Connexion</h1>
+        <p class="auth-subtitle">Connectez-vous à votre compte.</p>
+
+        {% if login_error is defined and login_error %}
+          <p class="alert-error" style="color: #98302B; font-size: 13px; margin-bottom: 14px; font-weight: 600;">
+            {{ login_error }}
+          </p>
+        {% endif %}
+
+        {% if success_message is defined and success_message %}
+          <p class="alert-success" style="color: #1E6B3B; font-size: 13px; margin-bottom: 14px; font-weight: 600;">
+            {{ success_message }}
+          </p>
+        {% endif %}
+
+        <form class="auth-form" action="/login" method="post">
+          {% if csrf_token is defined %}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          {% endif %}
+
+          <div class="field-group">
+            <label class="field-label" for="login-email">Adresse e-mail</label>
+            <input
+              class="field-input"
+              type="email"
+              id="login-email"
+              name="email"
+              value="{{ old_login.email|default('') }}"
+              placeholder="nom@exemple.fr"
+              required
+            />
+          </div>
+
+          {# <div class="field-group">
+            <label class="field-label" for="login-username">Nom d'utilisateur</label>
+            <input
+              class="field-input"
+              type="text"
+              id="login-username"
+              name="username"
+              value="{{ old_login.username|default('') }}"
+              placeholder="Votre nom d'utilisateur"
+              required
+            />
+          </div> #}
+
+          <div class="field-group">
+            <label class="field-label" for="login-password">Mot de passe</label>
+            <input
+              class="field-input"
+              type="password"
+              id="login-password"
+              name="mdp"
+              placeholder="Votre mot de passe"
+              required
+            />
+          </div>
+
+          <button class="submit-btn" type="submit">Se connecter</button>
+        </form>
+
+        <hr class="card-divider" />
+
+        <p class="card-footer-text">
+          Mot de passe oublié ?
+          <a class="card-footer-link" href="{{ base_url|default('') }}/forgot-password">Récupérer mon compte</a>
+        </p>
+      </div>
+    </section>
+
+    {# COLONNE DROITE : INSCRIPTION #}
+    <section class="panel-right" aria-label="Espace Inscription">
+      <div class="auth-card card-register">
+        <span class="eyebrow-badge">ESPACE COMPTE</span>
+        <h1 class="auth-title">Inscription</h1>
+        <p class="auth-subtitle">Créez votre compte.</p>
+
+        {% if register_errors is defined and register_errors is not empty %}
+          <ul style="color: #FFE7BA; font-size: 13px; margin-bottom: 14px; padding-left: 18px;">
+            {% for err in register_errors %}
+              <li>{{ err }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        <form class="auth-form" action="/inscription" method="post">
+          {# {% if csrf_token is defined %}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          {% endif %} #}
+
+          <div class="field-group">
+            <label class="field-label" for="register-name">Nom</label>
+            <input
+              class="field-input"
+              type="text"
+              id="register-name"
+              name="nom"
+              value="{{ old_register.name|default('') }}"
+              placeholder="Votre nom"
+              required
+            />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="register-email">Adresse e-mail</label>
+            <input
+              class="field-input"
+              type="email"
+              id="register-email"
+              name="email"
+              value="{{ old_register.email|default('') }}"
+              placeholder="nom@exemple.fr"
+              required
+            />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="register-password">Mot de passe</label>
+            <input
+              class="field-input"
+              type="password"
+              id="register-password"
+              name="motdepasse"
+              placeholder="Choisissez un mot de passe"
+              required
+            />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="register-password-confirm">Confirmer le mot de passe</label>
+            <input
+              class="field-input"
+              type="password"
+              id="register-password-confirm"
+              name="confirmation"
+              placeholder="Saisissez à nouveau votre mot de passe"
+              required
+            />
+          </div>
+
+          <button class="submit-btn" type="submit">Créer mon compte</button>
+        </form>
+
+        <hr class="card-divider" />
+
+        <p class="card-footer-text">
+          Déjà un compte ?
+          <a class="card-footer-link" href="#login-email">Se connecter</a>
+        </p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
