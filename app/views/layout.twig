@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}FlightPHP Skeleton{% endblock %}</title>
+    <title>{% block title %}Maika V'IT{% endblock %}</title>
     <style nonce="{{ csp_nonce }}">
         :root {
             --bg: #0f1419;
@@ -12,6 +12,8 @@
             --muted: #8b9bb4;
             --accent: #3d8bfd;
             --border: #2a3548;
+            --danger: #ff6b6b;
+            --success: #51cf66;
         }
         * { box-sizing: border-box; }
         body {
@@ -28,12 +30,15 @@
             border-bottom: 1px solid var(--border);
             padding: 1rem 1.5rem;
             display: flex;
+            flex-wrap: wrap;
             gap: 1.5rem;
             align-items: center;
             background: var(--panel);
         }
-        header .brand { font-weight: 700; letter-spacing: 0.02em; }
-        header nav { display: flex; gap: 1rem; font-size: 0.95rem; }
+        header .brand { font-weight: 700; letter-spacing: 0.02em; color: var(--text); }
+        .menu { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; font-size: 0.95rem; }
+        .menu-user { color: var(--muted); }
+        .inline-form { display: inline; margin: 0; }
         main { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
         .card {
             background: var(--panel);
@@ -44,6 +49,11 @@
         }
         h1 { margin-top: 0; font-size: 1.75rem; }
         .muted { color: var(--muted); font-size: 0.9rem; }
+        .erreur { color: var(--danger); }
+        .succes { color: var(--success); }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid var(--border); padding: 0.5rem; text-align: left; }
+        fieldset { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 1rem; }
         ul.posts { list-style: none; padding: 0; margin: 0; }
         ul.posts li { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
         ul.posts li:last-child { border-bottom: none; }
@@ -58,12 +68,8 @@
 </head>
 <body>
     <header>
-        <div class="brand">FlightPHP</div>
-        <nav>
-            <a href="{{ base_url }}">Home</a>
-            <a href="{{ base_url }}posts">Posts</a>
-            <a href="{{ base_url }}api/posts">API</a>
-        </nav>
+        <a class="brand" href="{{ base_url }}">Maika V'IT</a>
+        {% include 'partials/nav.twig' %}
     </header>
     <main>
         {% block body %}{% endblock %}

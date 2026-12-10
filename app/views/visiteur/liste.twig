@@ -1,11 +1,9 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Liste des produits</title>
-</head>
-<body>
+{% extends 'layout.twig' %}
+
+{% block title %}Liste des produits{% endblock %}
+
+{% block body %}
+<div class="card">
     <h1>Liste des produits</h1>
 
     {% set currentPage = page|default(1) %}
@@ -13,12 +11,12 @@
     {% if products is empty %}
         <p>Aucun produit disponible.</p>
     {% else %}
-        <table border="1" cellpadding="6">
+        <table>
             <thead>
                 <tr>
                     <th>Nom</th>
                     <th>Prix</th>
-                    <th>Detail</th>
+                    <th>Détail</th>
                 </tr>
             </thead>
             <tbody>
@@ -26,27 +24,27 @@
                     <tr>
                         <td>{{ product.nom }}</td>
                         <td>{{ product.prix|number_format(2, ',', ' ') }}</td>
-                        <td><a href="/visiteur/product/detail/{{ product.id }}">Details</a></td>
+                        <td><a href="{{ base_url }}visiteur/product/detail/{{ product.id }}">Détails</a></td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     {% endif %}
 
-    <nav aria-label="Pagination" style="margin-top: 16px;">
+    <p>
         {% if currentPage > 1 %}
-            <a href="/visiteur/product/liste?page={{ currentPage - 1 }}">Précédent</a>
+            <a href="{{ base_url }}visiteur/product/liste?page={{ currentPage - 1 }}">Précédent</a>
         {% else %}
-            <span>Précédent</span>
+            <span class="muted">Précédent</span>
         {% endif %}
 
-        <span style="margin: 0 12px;">Page {{ currentPage }}</span>
+        · Page {{ currentPage }} ·
 
-        {% if products is not empty and products|length >= 2 %}
-            <a href="/visiteur/product/liste?page={{ currentPage + 1 }}">Suivant</a>
+        {% if hasNext %}
+            <a href="{{ base_url }}visiteur/product/liste?page={{ currentPage + 1 }}">Suivant</a>
         {% else %}
-            <span>Suivant</span>
+            <span class="muted">Suivant</span>
         {% endif %}
-    </nav>
-</body>
-</html>
+    </p>
+</div>
+{% endblock %}

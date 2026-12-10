@@ -1,0 +1,23 @@
+<nav class="menu" aria-label="Navigation principale">
+    <a href="{{ base_url }}">Accueil</a>
+    <a href="{{ base_url }}visiteur/product/liste">Produits</a>
+
+    {% if auth.id is empty %}
+        {# Visiteur #}
+        <a href="{{ base_url }}login">Connexion</a>
+        <a href="{{ base_url }}inscription">Inscription</a>
+    {% else %}
+        {% if auth.role == 'Utilisateur' %}
+            <a href="{{ base_url }}commande/creerForm">Nouvelle commande</a>
+        {% elseif auth.role == 'Gestionnaire' %}
+            {# Stock et ressources : lien à ajouter quand la page existera #}
+        {% elseif auth.role == 'Administrateur' %}
+            {# Gestion du catalogue : lien à ajouter quand la page existera #}
+        {% endif %}
+
+        <span class="menu-user">{{ auth.nom }}{% if auth.role %} ({{ auth.role }}){% endif %}</span>
+        <form action="{{ base_url }}logout" method="post" class="inline-form">
+            <button type="submit">Se déconnecter</button>
+        </form>
+    {% endif %}
+</nav>

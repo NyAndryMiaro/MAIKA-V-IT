@@ -4,12 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{{ page_title|default('Connexion et Inscription') }}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500&display=swap"
-    rel="stylesheet"
-  />
   <link rel="stylesheet" href="/css/login-inscription.css">
 </head>
 <body>
@@ -21,17 +15,13 @@
         <h1 class="auth-title">Connexion</h1>
         <p class="auth-subtitle">Connectez-vous à votre compte.</p>
 
-        {% if login_error is defined and login_error %}
-          <p class="alert-error" style="color: #98302B; font-size: 13px; margin-bottom: 14px; font-weight: 600;">
-            {{ login_error }}
-          </p>
-        {% endif %}
+{% if login_error is defined and login_error %}
+    <p class="alert-error">{{ login_error }}</p>
+{% endif %}
 
-        {% if success_message is defined and success_message %}
-          <p class="alert-success" style="color: #1E6B3B; font-size: 13px; margin-bottom: 14px; font-weight: 600;">
-            {{ success_message }}
-          </p>
-        {% endif %}
+{% if success_message is defined and success_message %}
+    <p class="alert-success">{{ success_message }}</p>
+{% endif %}
 
         <form class="auth-form" action="/login" method="post">
           {% if csrf_token is defined %}
@@ -81,10 +71,10 @@
 
         <hr class="card-divider" />
 
-        <p class="card-footer-text">
-          Mot de passe oublié ?
-          <a class="card-footer-link" href="{{ base_url|default('') }}/forgot-password">Récupérer mon compte</a>
-        </p>
+<p class="card-footer-text">
+  Pas besoin de compte pour consulter le catalogue.
+  <a class="card-footer-link" href="{{ base_url }}visiteur/product/liste">Voir les produits</a>
+</p>
       </div>
     </section>
 
@@ -95,13 +85,13 @@
         <h1 class="auth-title">Inscription</h1>
         <p class="auth-subtitle">Créez votre compte.</p>
 
-        {% if register_errors is defined and register_errors is not empty %}
-          <ul style="color: #FFE7BA; font-size: 13px; margin-bottom: 14px; padding-left: 18px;">
-            {% for err in register_errors %}
-              <li>{{ err }}</li>
-            {% endfor %}
-          </ul>
-        {% endif %}
+{% if register_errors is defined and register_errors is not empty %}
+    <ul class="register-errors">
+        {% for err in register_errors %}
+            <li>{{ err }}</li>
+        {% endfor %}
+    </ul>
+{% endif %}
 
         <form class="auth-form" action="/inscription" method="post">
           {# {% if csrf_token is defined %}

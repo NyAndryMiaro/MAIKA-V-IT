@@ -1,16 +1,12 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Formulaire creation de commande</title>
-</head>
-<body>
+{% extends 'layout.twig' %}
+
+{% block title %}Nouvelle commande{% endblock %}
+
+{% block body %}
+<div class="card">
     <h1>Nouvelle commande</h1>
 
-    {% if error %}
-        <p style="color: red;">{{ error }}</p>
-    {% endif %}
+<p class="erreur">{{ error }}</p>
 
     <form action="/commande/create" method="post" id="form-commande">
 
@@ -129,5 +125,5 @@
             });
         })();
     </script>
-</body>
-</html>
+</div>
+{% endblock %}
