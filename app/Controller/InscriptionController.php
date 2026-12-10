@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Role;
+use App\Model\RoleUser;
 use App\Model\User;
 use flight\database\SimplePdo;
 use flight\Engine;
-use App\Model\Role;
-use App\Model\RoleUser;
 
 class InscriptionController
 {
@@ -27,11 +27,10 @@ class InscriptionController
         $this->db = $db;
     }
 
+    /** Le formulaire d'inscription est sur la page combinée /login. */
     public function formulaire(): void
     {
-        $this->afficher([
-            'succes' => $this->app->request()->query['succes'] === '1',
-        ]);
+        $this->app->redirect('/login');
     }
 
     public function inscrire(): void
@@ -43,7 +42,6 @@ class InscriptionController
         $motdepasse   = (string) ($data['motdepasse'] ?? '');
         $confirmation = (string) ($data['confirmation'] ?? '');
 
-        $anciens = ['nom' => $nom, 'email' => $email];
         $erreurs = [];
 
         if ($nom === '') {
@@ -73,61 +71,61 @@ class InscriptionController
         }
 
         if ($erreurs !== []) {
-            $this->app->response()->status(400);
-            $this->afficher(['erreurs' => $erreurs, 'anciens' => $anciens]);
+            $this->afficherErreurs($erreurs, $nom, $email, 400);
             return;
         }
 
-try {
-    // Utilisateur et rôle sont enregistrés ensemble : tout ou rien
-    $this->db->beginTransaction();
+        try {
+            // Utilisateur et rôle sont enregistrés ensemble : tout ou rien
+            $this->db->beginTransaction();
 
-    $role = new Role($this->db);
-    $role->eq('nom', 'Utilisateur')->find();
+            $role = new Role($this->db);
+            $role->eq('nom', 'Utilisateur')->find();
 
-    if (!$role->isHydrated()) {
-        throw new \RuntimeException('Le rôle Utilisateur est absent de la base.');
-    }
+            if (!$role->isHydrated()) {
+                throw new \RuntimeException('Le rôle Utilisateur est absent de la base.');
+            }
 
-    $user = new User($this->db);
-    $user->nom        = $nom;
-    $user->email      = $email;
-    $user->motdepasse = password_hash($motdepasse, PASSWORD_DEFAULT);
-    $user->insert();
+            $user = new User($this->db);
+            $user->nom        = $nom;
+            $user->email      = $email;
+            $user->motdepasse = password_hash($motdepasse, PASSWORD_DEFAULT);
+            $user->insert();
 
-    $roleUser = new RoleUser($this->db);
-    $roleUser->idUser = (int) $user->id;
-    $roleUser->idRole = (int) $role->id;
-    $roleUser->insert();
+            $roleUser = new RoleUser($this->db);
+            $roleUser->idUser = (int) $user->id;
+            $roleUser->idRole = (int) $role->id;
+            $roleUser->insert();
 
-    $this->db->commit();
-} catch (\Throwable $e) {
-    if ($this->db->inTransaction()) {
-        $this->db->rollBack();
-    }
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
 
-    $doublon = $e instanceof \PDOException && (string) $e->getCode() === '23000';
+            $doublon = $e instanceof \PDOException && (string) $e->getCode() === '23000';
 
-    $this->app->response()->status($doublon ? 400 : 500);
-    $this->afficher([
-        'erreurs' => [$doublon ? 'Cet email est déjà utilisé.' : 'Erreur lors de l\'inscription.'],
-        'anciens' => $anciens,
-    ]);
-    return;
-}
+            $this->afficherErreurs(
+                [$doublon ? 'Cet email est déjà utilisé.' : 'Erreur lors de l\'inscription.'],
+                $nom,
+                $email,
+                $doublon ? 400 : 500
+            );
+            return;
+        }
 
-        $this->app->redirect('/inscription?succes=1');
+        $this->app->redirect('/login?inscrit=1');
     }
 
     /**
-     * @param array<string, mixed> $donnees
+     * @param string[] $erreurs
      */
-    private function afficher(array $donnees = []): void
+    private function afficherErreurs(array $erreurs, string $nom, string $email, int $status): void
     {
-        $this->app->render('auth/inscription', array_merge([
-            'erreurs' => [],
-            'anciens' => ['nom' => '', 'email' => ''],
-            'succes'  => false,
-        ], $donnees));
+        $this->app->response()->status($status);
+        $this->app->render('authentification/login-inscription', [
+            'register_errors' => $erreurs,
+            'old_register'    => ['name' => $nom, 'email' => $email],
+        ]);
     }
 }

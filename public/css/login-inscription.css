@@ -276,3 +276,7 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.alert-error { color: #98302B; font-size: 13px; margin-bottom: 14px; font-weight: 600; }
+.alert-success { color: #1E6B3B; font-size: 13px; margin-bottom: 14px; font-weight: 600; }
+.register-errors { color: #FFE7BA; font-size: 13px; margin-bottom: 14px; padding-left: 18px; }

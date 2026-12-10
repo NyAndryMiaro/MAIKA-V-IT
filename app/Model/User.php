@@ -26,8 +26,8 @@ class User extends ActiveRecord
 
     public function findByEmail(string $email): ?self
     {
-        $found = $this->eq('email', $email)->find();
+        $this->eq('email', $email)->find();
 
-        return $found ? $this : null;
+        return $this->isHydrated() ? $this : null;
     }
 }

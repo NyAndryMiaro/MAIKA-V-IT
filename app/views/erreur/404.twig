@@ -1,14 +1,11 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Erreur</title>
-</head>
-<body>
+{% extends 'layout.twig' %}
+
+{% block title %}Erreur{% endblock %}
+
+{% block body %}
+<div class="card">
     <h1>Une erreur est survenue</h1>
-
-    <p>{{ error|default('Une erreur inattendue est survenue.') }}</p>
-
-    <p><a href="/">Retour à l'accueil</a></p>
-</body>
-</html>
+    <p class="erreur">{{ error|default('Une erreur inattendue est survenue.') }}</p>
+    <p><a href="{{ base_url }}visiteur/product/liste">Retour aux produits</a></p>
+</div>
+{% endblock %}

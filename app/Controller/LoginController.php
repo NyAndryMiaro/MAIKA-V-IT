@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\User;
-use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
+use flight\Session;
 
 class LoginController
 {
@@ -17,60 +17,75 @@ class LoginController
     /** @var SimplePdo */
     private $db;
 
-    /** @var Config */
-    private $config;
+    /** @var Session */
+    private $session;
 
     /**
      * @param Engine<object> $app
      */
-    public function __construct(Engine $app, Config $config, SimplePdo $db)
+    public function __construct(Engine $app, SimplePdo $db, Session $session)
     {
         $this->app = $app;
-        $this->config = $config;
         $this->db = $db;
+        $this->session = $session;
     }
 
     public function index(): void
     {
-        $this->app->render('authentification/login-inscription');
+        // Déjà connecté : inutile d'afficher le formulaire
+        if ($this->session->get('user_id') !== null) {
+            $this->app->redirect('/');
+            return;
+        }
+
+        $inscrit = $this->app->request()->query['inscrit'] ?? null;
+
+        $this->app->render('authentification/login-inscription', [
+            'success_message' => $inscrit === '1' ? 'Compte créé, vous pouvez vous connecter.' : null,
+        ]);
     }
 
     public function login(): void
     {
-        $data = $this->app->request()->data;
+        $data  = $this->app->request()->data;
         $email = trim(mb_strtolower((string) $data->email));
-        $mdp = (string) $data->mdp;
+        $mdp   = (string) $data->mdp;
 
-        if ($email === '' || $mdp === '') {
-            $this->app->render('authentification/login', [
-                'error'      => 'Veuillez remplir tous les champs.',
-                'last_email' => $email,
-            ]);
-            return;
-        }
-
-        $userModel = new User($this->db);
-        $user = $userModel->findByEmail($email);
+        $user = ($email !== '' && $mdp !== '')
+            ? (new User($this->db))->findByEmail($email)
+            : null;
 
         if ($user === null || !password_verify($mdp, (string) $user->motdepasse)) {
-            $this->app->render('authentification/login', [
-                'error'      => 'Email ou mot de passe incorrect.',
-                'last_email' => $email,
+            $this->app->response()->status(401);
+            $this->app->render('authentification/login-inscription', [
+                'login_error' => $email === '' || $mdp === ''
+                    ? 'Veuillez remplir tous les champs.'
+                    : 'Email ou mot de passe incorrect.',
+                'old_login'   => ['email' => $email],
             ]);
             return;
         }
 
-        $_SESSION['user_id'] = $user->id;
-        $_SESSION['user_nom'] = $user->nom;
+        // Rôle le plus élevé de l'utilisateur (Administrateur > Gestionnaire > Utilisateur)
+        $role = $this->db->fetchField(
+            'SELECT r.nom FROM RoleUser ru JOIN Role r ON r.id = ru.idRole
+             WHERE ru.idUser = ? ORDER BY r.id DESC LIMIT 1',
+            [$user->id]
+        );
 
-        $this->app->redirect('/home');
-    }
-
-    public function logout(): void
-    {
-        unset($_SESSION['user_id'], $_SESSION['user_nom']);
+        $this->session->regenerate(true);
+        $this->session->set('user_id', (int) $user->id);
+        $this->session->set('user_nom', (string) $user->nom);
+        $this->session->set('user_role', is_string($role) && $role !== '' ? $role : null);
 
         $this->app->redirect('/');
     }
 
+    public function logout(): void
+    {
+        $this->session->clear();
+        $this->session->regenerate(true);
+
+        $this->app->redirect('/');
+    }
 }

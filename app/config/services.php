@@ -108,7 +108,12 @@ if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
-
+// Utilisateur connecté, exposé à toutes les vues (menu par rôle)
+$twig->addGlobal('auth', [
+    'id'   => $session->get('user_id'),
+    'nom'  => $session->get('user_nom'),
+    'role' => $session->get('user_role'),
+]);
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
 // ---------------------------------------------------------------------------
