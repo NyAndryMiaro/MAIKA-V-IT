@@ -1,20 +1,42 @@
 {% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Clients'}] %}
 
 {% block title %}Clients{% endblock %}
 
 {% block body %}
-<div class="card">
-    <h1>Clients ({{ total }})</h1>
-    <p><a href="{{ base_url }}clients/creer">+ Nouveau client</a></p>
+{% set chemin = 'clients' %}
+<div class="auth-card">
+    <span class="eyebrow-badge">CLIENTS</span>
+    <h1 class="auth-title">Clients ({{ total }})</h1>
 
-    {% set currentPage = page|default(1) %}
+    <p class="actions">
+        <a class="btn" href="{{ base_url }}clients/creer">+ Nouveau client</a>
+        <a class="btn-secondaire" href="{{ base_url }}clients/corbeille">Corbeille</a>
+    </p>
+
+    <form class="filtres" method="get" action="{{ base_url }}clients">
+        <input type="hidden" name="tri" value="{{ query.tri }}">
+        <input type="hidden" name="ordre" value="{{ query.ordre }}">
+        <input class="field-input" type="search" name="q" value="{{ query.q|default('') }}"
+               placeholder="Rechercher un nom ou un e-mail" data-debounce>
+        <button class="btn-secondaire" type="submit">Rechercher</button>
+        {% if query.q is defined %}<a href="{{ base_url }}clients">Réinitialiser</a>{% endif %}
+    </form>
 
     {% if clients is empty %}
-        <p>Aucun client enregistré pour le moment.</p>
+        {% if query.q is defined %}
+            <p>Aucun résultat ne correspond à « {{ query.q }} ». Modifiez la recherche ou <a href="{{ base_url }}clients">réinitialisez-la</a>.</p>
+        {% else %}
+            <p>Aucun client pour le moment. Cliquez sur « Nouveau client » pour en ajouter un.</p>
+        {% endif %}
     {% else %}
         <table>
             <thead>
-                <tr><th>Nom</th><th>Email</th><th>Actions</th></tr>
+                <tr>
+                    {% include 'partials/th_tri.twig' with {col: 'nom', label: 'Nom'} %}
+                    {% include 'partials/th_tri.twig' with {col: 'email', label: 'E-mail'} %}
+                    <th>Actions</th>
+                </tr>
             </thead>
             <tbody>
                 {% for client in clients %}
@@ -24,28 +46,13 @@
                         <td>
                             <a href="{{ base_url }}clients/{{ client.id }}">Détail</a> ·
                             <a href="{{ base_url }}clients/{{ client.id }}/modifier">Modifier</a> ·
-                            <a href="{{ base_url }}clients/{{ client.id }}/supprimer">Supprimer</a>
+                            <a href="{{ base_url }}clients/{{ client.id }}/supprimer">Corbeille</a>
                         </td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
+        {% include 'partials/pagination.twig' %}
     {% endif %}
-
-    <p>
-        {% if currentPage > 1 %}
-            <a href="{{ base_url }}clients?page={{ currentPage - 1 }}">Précédent</a>
-        {% else %}
-            <span class="muted">Précédent</span>
-        {% endif %}
-
-        · Page {{ currentPage }} ·
-
-        {% if hasNext %}
-            <a href="{{ base_url }}clients?page={{ currentPage + 1 }}">Suivant</a>
-        {% else %}
-            <span class="muted">Suivant</span>
-        {% endif %}
-    </p>
 </div>
 {% endblock %}

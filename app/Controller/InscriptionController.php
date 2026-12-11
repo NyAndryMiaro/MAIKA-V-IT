@@ -42,31 +42,28 @@ class InscriptionController
         $motdepasse   = (string) ($data['motdepasse'] ?? '');
         $confirmation = (string) ($data['confirmation'] ?? '');
 
-        $erreurs = [];
+                $erreurs = [];
 
         if ($nom === '') {
-            $erreurs[] = 'Le nom est obligatoire.';
+            $erreurs['nom'] = 'Le nom est obligatoire.';
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $erreurs[] = 'Email invalide.';
+            $erreurs['email'] = 'Email invalide.';
         }
         if (strlen($motdepasse) < 8) {
-            $erreurs[] = 'Le mot de passe doit contenir au moins 8 caractères.';
-        }
-        // bcrypt ignore tout ce qui dépasse 72 octets
-        if (strlen($motdepasse) > 72) {
-            $erreurs[] = 'Le mot de passe est trop long.';
+            $erreurs['motdepasse'] = 'Le mot de passe doit contenir au moins 8 caractères.';
+        } elseif (strlen($motdepasse) > 72) {
+            $erreurs['motdepasse'] = 'Le mot de passe est trop long.';
         }
         if ($motdepasse !== $confirmation) {
-            $erreurs[] = 'Les mots de passe ne correspondent pas.';
+            $erreurs['confirmation'] = 'Les mots de passe ne correspondent pas.';
         }
 
-        if ($erreurs === []) {
+        if (!isset($erreurs['email'])) {
             $existant = new User($this->db);
             $existant->eq('email', $email)->find();
-
             if ($existant->isHydrated()) {
-                $erreurs[] = 'Cet email est déjà utilisé.';
+                $erreurs['email'] = 'Cet email est déjà utilisé.';
             }
         }
 
@@ -106,7 +103,7 @@ class InscriptionController
             $doublon = $e instanceof \PDOException && (string) $e->getCode() === '23000';
 
             $this->afficherErreurs(
-                [$doublon ? 'Cet email est déjà utilisé.' : 'Erreur lors de l\'inscription.'],
+                $doublon ? ['email' => 'Cet email est déjà utilisé.'] : ['general' => 'Erreur lors de l\'inscription.'],
                 $nom,
                 $email,
                 $doublon ? 400 : 500

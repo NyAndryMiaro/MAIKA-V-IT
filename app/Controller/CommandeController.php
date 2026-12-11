@@ -11,10 +11,15 @@ use App\Model\Product;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
+use App\Utils\CommandeFiltre;
+use App\Utils\ListeParams;
+use App\Utils\Requetes;
 use PDO;
+
 
 class CommandeController
 {
+    use Requetes;
     private const PAR_PAGE = 10;
 
     private const STATUTS = [
@@ -63,27 +68,32 @@ class CommandeController
 
     public function liste(): void
     {
-        $rawPage = $this->app->request()->query['page'] ?? '1';
-        $page    = ctype_digit((string) $rawPage) ? max(1, (int) $rawPage) : 1;
+        $colonnes = ['id' => 'c.id', 'date' => 'c.date', 'client' => 'cu.nom', 'statut' => 'c.statut', 'total' => 'c.total'];
+        $query    = $this->app->request()->query;
+        $p        = ListeParams::lire($query, $colonnes, 'id');
+        $f        = CommandeFiltre::lire($query);
+
+        [$where, $params] = CommandeFiltre::conditions($f);
+
         $gestion = $this->estGestionnaire();
+        if (!$gestion) {
+            $where[]  = 'c.idUser = ?';
+            $params[] = $this->userId();
+        }
 
-        $where  = $gestion ? '' : 'WHERE c.idUser = ?';
-        $params = $gestion ? [] : [$this->userId()];
+        $clause = $where === [] ? '' : 'WHERE ' . implode(' AND ', $where);
+        $from   = 'FROM Commande c
+                   LEFT JOIN Customer cu ON cu.id = c.idCustomer
+                   LEFT JOIN User u ON u.id = c.idUser ';
 
-        $total = (int) ($this->ligne(
-            'SELECT COUNT(*) AS n FROM Commande c ' . $where,
-            $params
-        )['n'] ?? 0);
+        $resume = $this->ligne('SELECT COUNT(*) AS n, COALESCE(SUM(c.total), 0) AS somme ' . $from . $clause, $params);
+        $total  = (int) ($resume['n'] ?? 0);
 
-        $offset    = ($page - 1) * self::PAR_PAGE;
+        $offset    = ($p['page'] - 1) * self::PAR_PAGE;
         $commandes = $this->requete(
-            'SELECT c.*, cu.nom AS client_nom, u.nom AS user_nom
-             FROM Commande c
-             LEFT JOIN Customer cu ON cu.id = c.idCustomer
-             LEFT JOIN User u ON u.id = c.idUser
-             ' . $where . '
-             ORDER BY c.id DESC
-             LIMIT ' . self::PAR_PAGE . ' OFFSET ' . $offset,
+            'SELECT c.*, cu.nom AS client_nom, u.nom AS user_nom ' . $from . $clause
+            . ' ORDER BY ' . $p['colonne'] . ' ' . $p['ordre'] . ', c.id DESC'
+            . ' LIMIT ' . self::PAR_PAGE . ' OFFSET ' . $offset,
             $params
         );
 
@@ -91,9 +101,14 @@ class CommandeController
             'commandes' => $commandes,
             'statuts'   => self::STATUTS,
             'gestion'   => $gestion,
-            'page'      => $page,
-            'hasNext'   => ($page * self::PAR_PAGE) < $total,
+            'page'      => $p['page'],
+            'hasNext'   => ($p['page'] * self::PAR_PAGE) < $total,
             'total'     => $total,
+            'somme'     => (float) ($resume['somme'] ?? 0),
+            'query'     => array_filter(
+                array_merge(['tri' => $p['tri'], 'ordre' => $p['ordre']], $f),
+                static fn ($v) => $v !== ''
+            ),
         ]);
     }
 
@@ -485,37 +500,5 @@ class CommandeController
     {
         $this->app->response()->status($status);
         $this->app->render('erreur/404', ['error' => $message]);
-    }
-
-    // ---------- SQL ----------
-
-    /**
-     * @param array<int,mixed> $params
-     * @return array<int,array<string,mixed>>
-     */
-    private function requete(string $sql, array $params = []): array
-    {
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    /**
-     * @param array<int,mixed> $params
-     * @return array<string,mixed>|null
-     */
-    private function ligne(string $sql, array $params = []): ?array
-    {
-        return $this->requete($sql, $params)[0] ?? null;
-    }
-
-    /**
-     * @param array<int,mixed> $params
-     */
-    private function executer(string $sql, array $params = []): void
-    {
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
     }
 }

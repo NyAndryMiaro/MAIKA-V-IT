@@ -4,14 +4,22 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Model\Category;
-use App\Model\Product;
+use App\Utils\ListeParams;
+use App\Utils\Requetes;
 use flight\database\SimplePdo;
 use flight\Engine;
 
 class VisiteurController
 {
-    private const PAR_PAGE = 2;
+    use Requetes;
+
+    private const PAR_PAGE = 10;
+    private const COLONNES = [
+        'nom'       => 'p.nom',
+        'categorie' => 'c.nom',
+        'prix'      => 'p.prix',
+        'stock'     => 'p.stock',
+    ];
 
     /** @var Engine<object> */
     private $app;
@@ -30,43 +38,67 @@ class VisiteurController
 
     public function liste(): void
     {
-        $rawPage = $this->app->request()->query['page'] ?? '1';
-        $page    = ctype_digit((string) $rawPage) ? max(1, (int) $rawPage) : 1;
+        $query = $this->app->request()->query;
+        $p     = ListeParams::lire($query, self::COLONNES, 'nom');
 
-        $produit  = new Product($this->db);
-        $products = $produit->findPages($page, self::PAR_PAGE);
-        $hasNext  = $produit->findPages($page + 1, self::PAR_PAGE) !== [];
+        $rawCat    = (string) ($query['categorie'] ?? '');
+        $categorie = ctype_digit($rawCat) ? (int) $rawCat : 0;
+
+        $where  = 'WHERE p.deleted_at IS NULL';
+        $params = [];
+        if ($p['q'] !== '') {
+            $where   .= ' AND p.nom LIKE ?';
+            $params[] = '%' . $p['q'] . '%';
+        }
+        if ($categorie > 0) {
+            $where   .= ' AND p.idCategorie = ?';
+            $params[] = $categorie;
+        }
+
+        $from  = 'FROM Product p LEFT JOIN Category c ON c.id = p.idCategorie ';
+        $total = (int) ($this->ligne('SELECT COUNT(*) AS n ' . $from . $where, $params)['n'] ?? 0);
+
+        $offset   = ($p['page'] - 1) * self::PAR_PAGE;
+        $products = $this->requete(
+            'SELECT p.*, c.nom AS categorie_nom ' . $from . $where
+            . ' ORDER BY ' . $p['colonne'] . ' ' . $p['ordre'] . ', p.id ASC'
+            . ' LIMIT ' . self::PAR_PAGE . ' OFFSET ' . $offset,
+            $params
+        );
 
         $this->app->render('visiteur/liste', [
-            'products' => $products,
-            'page'     => $page,
-            'hasNext'  => $hasNext,
+            'products'   => $products,
+            'categories' => $this->requete('SELECT * FROM Category ORDER BY nom'),
+            'total'      => $total,
+            'page'       => $p['page'],
+            'hasNext'    => ($p['page'] * self::PAR_PAGE) < $total,
+            'query'      => array_filter(
+                ['q' => $p['q'], 'categorie' => $categorie, 'tri' => $p['tri'], 'ordre' => $p['ordre']],
+                static fn ($v) => $v !== '' && $v !== 0
+            ),
         ]);
     }
 
     public function detail(string $id_product): void
     {
-        if (!ctype_digit($id_product) || (int) $id_product <= 0) {
-            $this->app->response()->status(400);
-            $this->app->render('erreur/404', ['error' => 'Identifiant invalide.']);
-            return;
-        }
+        $product = (ctype_digit($id_product) && (int) $id_product > 0)
+            ? $this->ligne(
+                'SELECT p.*, c.nom AS categorie_nom FROM Product p
+                 LEFT JOIN Category c ON c.id = p.idCategorie
+                 WHERE p.id = ? AND p.deleted_at IS NULL',
+                [(int) $id_product]
+            )
+            : null;
 
-        $product = new Product($this->db);
-        $product->find((int) $id_product);
-
-        if (!$product->isHydrated()) {
+        if ($product === null) {
             $this->app->response()->status(404);
             $this->app->render('erreur/404', ['error' => 'Produit introuvable.']);
             return;
         }
 
-        $category = new Category($this->db);
-        $category->find((int) $product->idCategorie);
-
         $this->app->render('visiteur/detail', [
-            'product'   => $product->getData(),
-            'categorie' => $category->isHydrated() ? $category->nom : null,
+            'product'   => $product,
+            'categorie' => $product['categorie_nom'],
         ]);
     }
 }

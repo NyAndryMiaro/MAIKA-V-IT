@@ -1,0 +1,49 @@
+{% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Produits', url: 'visiteur/product/liste'}, {label: titre}] %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block body %}
+<div class="auth-card">
+    <span class="eyebrow-badge">PRODUITS</span>
+    <h1 class="auth-title">{{ titre }}</h1>
+
+    {% if erreurs.general is defined %}<p class="alert-error" role="alert">{{ erreurs.general }}</p>{% endif %}
+
+    <form class="auth-form" action="{{ base_url }}{{ action|trim('/', 'left') }}" method="post">
+        <div class="field-group">
+            <label class="field-label" for="nom">Nom</label>
+            <input class="field-input" type="text" id="nom" name="nom" value="{{ produit.nom }}" maxlength="100" required>
+            {% if erreurs.nom is defined %}<p class="alert-error" role="alert">{{ erreurs.nom }}</p>{% endif %}
+        </div>
+
+        <div class="field-group">
+            <label class="field-label" for="idCategorie">Catégorie</label>
+            <select class="field-input" id="idCategorie" name="idCategorie" required>
+                <option value="">-- Choisir --</option>
+                {% for c in categories %}
+                    <option value="{{ c.id }}" {{ produit.idCategorie == c.id ? 'selected' : '' }}>{{ c.nom }}</option>
+                {% endfor %}
+            </select>
+            {% if erreurs.idCategorie is defined %}<p class="alert-error" role="alert">{{ erreurs.idCategorie }}</p>{% endif %}
+        </div>
+
+        <div class="field-group">
+            <label class="field-label" for="prix">Prix</label>
+            <input class="field-input" type="number" id="prix" name="prix" value="{{ produit.prix }}" min="0" step="0.01" required>
+            {% if erreurs.prix is defined %}<p class="alert-error" role="alert">{{ erreurs.prix }}</p>{% endif %}
+        </div>
+
+        <div class="field-group">
+            <label class="field-label" for="stock">Stock</label>
+            <input class="field-input" type="number" id="stock" name="stock" value="{{ produit.stock }}" min="0" step="1" required>
+            {% if erreurs.stock is defined %}<p class="alert-error" role="alert">{{ erreurs.stock }}</p>{% endif %}
+        </div>
+
+        <button class="submit-btn" type="submit">Enregistrer</button>
+    </form>
+
+    <hr class="card-divider">
+    <p class="card-footer-text"><a class="card-footer-link" href="{{ base_url }}visiteur/product/liste">Annuler</a></p>
+</div>
+{% endblock %}
