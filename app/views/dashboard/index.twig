@@ -1,0 +1,54 @@
+{% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Tableau de bord'}] %}
+
+{% block title %}Tableau de bord{% endblock %}
+
+{% block body %}
+<div class="auth-card">
+    <span class="eyebrow-badge">GESTION</span>
+    <h1 class="auth-title">Tableau de bord</h1>
+
+    <form class="filtres" method="get" action="{{ base_url }}dashboard">
+        <label class="field-label" for="jours">Période</label>
+        <select class="field-input" id="jours" name="jours" data-autosubmit>
+            {% for j, libelle in periodes %}
+                <option value="{{ j }}" {{ j == jours ? 'selected' : '' }}>{{ libelle }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn-secondaire" type="submit">Afficher</button>
+    </form>
+
+    <div class="cartes">
+        <div class="carte">
+            <span class="muted">Commandes du jour</span>
+            <strong>{{ du_jour }}</strong>
+            <a href="{{ base_url }}commandes?date_debut={{ aujourdhui }}&amp;date_fin={{ aujourdhui }}">Voir la liste</a>
+        </div>
+        <div class="carte">
+            <span class="muted">Chiffre d'affaires ({{ ca_nb }} commandes validées ou livrées)</span>
+            <strong>{{ ca|number_format(2, ',', ' ') }}</strong>
+            <a href="{{ base_url }}commandes?statut=ca&amp;date_debut={{ debut }}&amp;date_fin={{ aujourdhui }}">Voir la liste</a>
+        </div>
+        <div class="carte">
+            <span class="muted">Commandes en attente</span>
+            <strong>{{ attente }}</strong>
+            <a href="{{ base_url }}commandes?statut=attente&amp;date_debut={{ debut }}&amp;date_fin={{ aujourdhui }}">Voir la liste</a>
+        </div>
+    </div>
+
+    <h2>Évolution du chiffre d'affaires par jour</h2>
+    <svg viewBox="0 0 {{ graphique.w }} {{ graphique.h }}" width="100%" role="img"
+         aria-label="Courbe du chiffre d'affaires par jour sur {{ jours }} jours">
+        <line x1="{{ graphique.l }}" y1="{{ graphique.h - graphique.b }}" x2="{{ graphique.w - graphique.r }}" y2="{{ graphique.h - graphique.b }}" stroke="currentColor" stroke-opacity="0.4"/>
+        <line x1="{{ graphique.l }}" y1="{{ graphique.t }}" x2="{{ graphique.l }}" y2="{{ graphique.h - graphique.b }}" stroke="currentColor" stroke-opacity="0.4"/>
+        <text x="4" y="{{ graphique.t + 4 }}" font-size="11" fill="currentColor">{{ graphique.max|number_format(0, ',', ' ') }}</text>
+        <text x="4" y="{{ graphique.h - graphique.b }}" font-size="11" fill="currentColor">0</text>
+        <polyline points="{{ graphique.polyline }}" fill="none" stroke="#3d8bfd" stroke-width="2"/>
+        {% for p in graphique.points %}
+            <circle cx="{{ p.x }}" cy="{{ p.y }}" r="3" fill="#3d8bfd"><title>{{ p.jour }} : {{ p.ca|number_format(2, ',', ' ') }}</title></circle>
+        {% endfor %}
+        <text x="{{ graphique.l }}" y="{{ graphique.h - 8 }}" font-size="11" fill="currentColor">{{ debut }}</text>
+        <text x="{{ graphique.w - graphique.r }}" y="{{ graphique.h - 8 }}" font-size="11" text-anchor="end" fill="currentColor">{{ aujourdhui }}</text>
+    </svg>
+</div>
+{% endblock %}

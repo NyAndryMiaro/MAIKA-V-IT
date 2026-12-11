@@ -3,21 +3,22 @@
     <a href="{{ base_url }}visiteur/product/liste">Produits</a>
 
     {% if auth.id is empty %}
-        {# Visiteur #}
         <a href="{{ base_url }}login">Connexion</a>
         <a href="{{ base_url }}inscription">Inscription</a>
     {% else %}
         {% if auth.role == 'Utilisateur' %}
             <a href="{{ base_url }}commande/creerForm">Nouvelle commande</a>
-        {% elseif auth.role == 'Gestionnaire' %}
-            <a href="{{ base_url }}clients">Clients</a>
-        {% elseif auth.role == 'Administrateur' %}
+            <a href="{{ base_url }}commandes">Mes commandes</a>
+        {% elseif auth.role == 'Gestionnaire' or auth.role == 'Administrateur' %}
+            <a href="{{ base_url }}dashboard">Tableau de bord</a>
+            <a href="{{ base_url }}commandes">Commandes</a>
             <a href="{{ base_url }}clients">Clients</a>
         {% endif %}
 
+        <a href="{{ base_url }}profil">Mon profil</a>
         <span class="menu-user">{{ auth.nom }}{% if auth.role %} ({{ auth.role }}){% endif %}</span>
         <form action="{{ base_url }}logout" method="post" class="inline-form">
-            <button type="submit">Se déconnecter</button>
+            <button class="btn-secondaire" type="submit">Se déconnecter</button>
         </form>
     {% endif %}
 </nav>

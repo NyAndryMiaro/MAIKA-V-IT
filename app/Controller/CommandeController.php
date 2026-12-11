@@ -10,123 +10,495 @@ use App\Model\Customer;
 use App\Model\Product;
 use flight\database\SimplePdo;
 use flight\Engine;
+use flight\Session;
+use App\Utils\CommandeFiltre;
+use App\Utils\ListeParams;
+use App\Utils\Requetes;
+use PDO;
+
 
 class CommandeController
 {
+    use Requetes;
+    private const PAR_PAGE = 10;
+
+    private const STATUTS = [
+        'draft'     => 'Brouillon',
+        'validated' => 'Validée',
+        'delivered' => 'Livrée',
+        'cancelled' => 'Annulée',
+    ];
+
+    /** Changements de statut possibles depuis chaque statut */
+    private const TRANSITIONS = [
+        'draft'     => ['validated', 'cancelled'],
+        'validated' => ['delivered', 'cancelled'],
+        'delivered' => [],
+        'cancelled' => [],
+    ];
+
+    private const LIBELLES_ACTIONS = [
+        'validated' => 'Valider la commande',
+        'delivered' => 'Marquer comme livrée',
+        'cancelled' => 'Annuler la commande',
+    ];
+
+    private const ROLES_GESTION = ['Gestionnaire', 'Administrateur'];
+
     /** @var Engine<object> */
     private $app;
 
     /** @var SimplePdo */
     private $db;
 
+    /** @var Session */
+    private $session;
+
     /**
      * @param Engine<object> $app
      */
-    public function __construct(Engine $app, SimplePdo $db)
+    public function __construct(Engine $app, SimplePdo $db, Session $session)
     {
         $this->app = $app;
         $this->db = $db;
+        $this->session = $session;
     }
+
+    // ---------- Liste ----------
+
+    public function liste(): void
+    {
+        $colonnes = ['id' => 'c.id', 'date' => 'c.date', 'client' => 'cu.nom', 'statut' => 'c.statut', 'total' => 'c.total'];
+        $query    = $this->app->request()->query;
+        $p        = ListeParams::lire($query, $colonnes, 'id');
+        $f        = CommandeFiltre::lire($query);
+
+        [$where, $params] = CommandeFiltre::conditions($f);
+
+        $gestion = $this->estGestionnaire();
+        if (!$gestion) {
+            $where[]  = 'c.idUser = ?';
+            $params[] = $this->userId();
+        }
+
+        $clause = $where === [] ? '' : 'WHERE ' . implode(' AND ', $where);
+        $from   = 'FROM Commande c
+                   LEFT JOIN Customer cu ON cu.id = c.idCustomer
+                   LEFT JOIN User u ON u.id = c.idUser ';
+
+        $resume = $this->ligne('SELECT COUNT(*) AS n, COALESCE(SUM(c.total), 0) AS somme ' . $from . $clause, $params);
+        $total  = (int) ($resume['n'] ?? 0);
+
+        $offset    = ($p['page'] - 1) * self::PAR_PAGE;
+        $commandes = $this->requete(
+            'SELECT c.*, cu.nom AS client_nom, u.nom AS user_nom ' . $from . $clause
+            . ' ORDER BY ' . $p['colonne'] . ' ' . $p['ordre'] . ', c.id DESC'
+            . ' LIMIT ' . self::PAR_PAGE . ' OFFSET ' . $offset,
+            $params
+        );
+
+        $this->app->render('commandes/liste', [
+            'commandes' => $commandes,
+            'statuts'   => self::STATUTS,
+            'gestion'   => $gestion,
+            'page'      => $p['page'],
+            'hasNext'   => ($p['page'] * self::PAR_PAGE) < $total,
+            'total'     => $total,
+            'somme'     => (float) ($resume['somme'] ?? 0),
+            'query'     => array_filter(
+                array_merge(['tri' => $p['tri'], 'ordre' => $p['ordre']], $f),
+                static fn ($v) => $v !== ''
+            ),
+        ]);
+    }
+
+    // ---------- Détail ----------
+
+    public function detail($id): void
+    {
+        $commande = $this->chargerAutorise($id);
+        if ($commande === null) {
+            return;
+        }
+
+        $actions = [];
+        foreach ($this->transitionsPermises($commande) as $cible) {
+            $actions[] = ['statut' => $cible, 'libelle' => self::LIBELLES_ACTIONS[$cible]];
+        }
+
+        $this->app->render('commandes/detail', [
+            'commande' => $commande,
+            'lignes'   => $this->chargerLignes((int) $commande['id']),
+            'statuts'  => self::STATUTS,
+            'actions'  => $actions,
+            'gestion'  => $this->estGestionnaire(),
+        ]);
+    }
+
+    // ---------- Création ----------
 
     public function creerCommande(): void
     {
-        $this->app->render('commandes/formulaireCreer', [
-            'products' => (new Product($this->db))->findAll(),
-            'error'    => null,
-        ]);
+        $this->afficherFormulaire(
+            'Nouvelle commande',
+            '/commande/create',
+            ['nom' => '', 'email' => '', 'lignes_brutes' => []]
+        );
     }
 
     public function creer(): void
     {
-        $client = $_POST['client'] ?? [];
-        $lignes = $_POST['lignes'] ?? [];
-
-        $nom   = trim((string) ($client['nom'] ?? ''));
-        $email = trim((string) ($client['email'] ?? ''));
-
-        // Client : soit rien, soit nom ET email
-        if (($nom === '') !== ($email === '')) {
-            $this->afficherErreur('Renseigne le nom et l\'email du client, ou laisse les deux vides.');
-            return;
-        }
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $this->afficherErreur('Email invalide.');
+        [$erreur, $saisie] = $this->lireEtValider();
+        if ($erreur !== null) {
+            $this->afficherFormulaire('Nouvelle commande', '/commande/create', $saisie, $erreur, 400);
             return;
         }
 
-        if (!is_array($lignes) || count($lignes) === 0) {
-            $this->afficherErreur('Ajoute au moins une ligne de produit.');
-            return;
-        }
-
-        // Validation des lignes + calcul du total depuis les prix en base
-        $lignesValides = [];
-        $total = 0.0;
-
-        foreach ($lignes as $ligne) {
-            $idProduct = (int) ($ligne['idProduct'] ?? 0);
-            $quantite  = (float) ($ligne['quantite'] ?? 0);
-
-            if ($idProduct <= 0 || $quantite <= 0) {
-                $this->afficherErreur('Ligne invalide : produit ou quantité manquant.');
-                return;
-            }
-
-            $product = (new Product($this->db))->find($idProduct);
-            if (!$product->isHydrated()) {
-                $this->afficherErreur('Produit introuvable (id ' . $idProduct . ').');
-                return;
-            }
-
-            $lignesValides[] = ['idProduct' => $idProduct, 'quantite' => $quantite];
-            $total += (float) $product->prix * $quantite;
-        }
-
-        // Enregistrement en une transaction : tout ou rien
         try {
             $this->db->beginTransaction();
 
-            $idCustomer = null;
-            if ($nom !== '') {
-                $customer = new Customer($this->db);
-                $customer->nom   = $nom;
-                $customer->email = $email;
-                $customer->insert();
-                $idCustomer = (int) $customer->id;
-            }
-
             $commande = new Commande($this->db);
-            $commande->idCustomer = $idCustomer;
+            $commande->idCustomer = $this->resoudreClient($saisie['nom'], $saisie['email']);
+            $commande->idUser     = $this->userId();
             $commande->date       = date('Y-m-d H:i:s');
-            $commande->total      = $total;
+            $commande->total      = 0.0;
+            $commande->statut     = 'draft';
             $commande->insert();
 
-            foreach ($lignesValides as $l) {
-                $commandeLine = new CommandeLine($this->db);
-                $commandeLine->idOrder   = (int) $commande->id;
-                $commandeLine->idProduct = $l['idProduct'];
-                $commandeLine->quantite  = $l['quantite'];
-                $commandeLine->insert();
-            }
+            $idCommande = (int) $commande->id;
+            $this->enregistrerLignes($idCommande, $saisie['lignes']);
+            $this->recalculerTotal($idCommande);
 
             $this->db->commit();
         } catch (\Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
-            $this->afficherErreur('Erreur lors de l\'enregistrement de la commande.');
+            $this->afficherFormulaire('Nouvelle commande', '/commande/create', $saisie,
+                'Erreur lors de l\'enregistrement de la commande.', 500);
             return;
         }
 
-        $this->app->redirect('/visiteur/product/liste');
+        $this->session->set('flash_success', 'Commande créée (brouillon).');
+        $this->app->redirect('/commandes/' . $idCommande);
     }
 
-    private function afficherErreur(string $message): void
+    // ---------- Modification des lignes (brouillon uniquement) ----------
+
+    public function modifierForm($id): void
     {
-        $this->app->response()->status(400);
+        $commande = $this->chargerAutorise($id);
+        if ($commande === null) {
+            return;
+        }
+        if ($commande['statut'] !== 'draft') {
+            $this->refuser(409, 'Seule une commande en brouillon peut être modifiée.');
+            return;
+        }
+
+        $lignesBrutes = [];
+        foreach ($this->chargerLignes((int) $commande['id']) as $l) {
+            $lignesBrutes[] = ['idProduct' => (int) $l['idProduct'], 'quantite' => (float) $l['quantite']];
+        }
+
+        $this->afficherFormulaire(
+            'Modifier la commande n° ' . (int) $commande['id'],
+            '/commandes/' . (int) $commande['id'] . '/modifier',
+            [
+                'nom'           => (string) ($commande['client_nom'] ?? ''),
+                'email'         => (string) ($commande['client_email'] ?? ''),
+                'lignes_brutes' => $lignesBrutes,
+            ]
+        );
+    }
+
+    public function modifier($id): void
+    {
+        $commande = $this->chargerAutorise($id);
+        if ($commande === null) {
+            return;
+        }
+        if ($commande['statut'] !== 'draft') {
+            $this->refuser(409, 'Seule une commande en brouillon peut être modifiée.');
+            return;
+        }
+
+        $idCommande = (int) $commande['id'];
+        $action     = '/commandes/' . $idCommande . '/modifier';
+        $titre      = 'Modifier la commande n° ' . $idCommande;
+
+        [$erreur, $saisie] = $this->lireEtValider();
+        if ($erreur !== null) {
+            $this->afficherFormulaire($titre, $action, $saisie, $erreur, 400);
+            return;
+        }
+
+        try {
+            $this->db->beginTransaction();
+
+            $this->executer(
+                'UPDATE Commande SET idCustomer = ? WHERE id = ?',
+                [$this->resoudreClient($saisie['nom'], $saisie['email']), $idCommande]
+            );
+            $this->executer('DELETE FROM CommandeLine WHERE idOrder = ?', [$idCommande]);
+            $this->enregistrerLignes($idCommande, $saisie['lignes']);
+            $this->recalculerTotal($idCommande);
+
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->afficherFormulaire($titre, $action, $saisie, 'Erreur lors de la modification de la commande.', 500);
+            return;
+        }
+
+        $this->session->set('flash_success', 'Commande modifiée.');
+        $this->app->redirect('/commandes/' . $idCommande);
+    }
+
+    // ---------- Changement de statut (validation, livraison, annulation) ----------
+
+    public function changerStatut($id): void
+    {
+        $commande = $this->chargerAutorise($id);
+        if ($commande === null) {
+            return;
+        }
+
+        $cible = (string) ($this->app->request()->data['statut'] ?? '');
+
+        if (!in_array($cible, $this->transitionsPermises($commande), true)) {
+            $this->refuser(403, 'Ce changement de statut n\'est pas autorisé pour votre rôle ou pour l\'état actuel de la commande.');
+            return;
+        }
+
+        $this->executer('UPDATE Commande SET statut = ? WHERE id = ?', [$cible, (int) $commande['id']]);
+
+        $this->session->set('flash_success', 'Statut mis à jour : ' . self::STATUTS[$cible] . '.');
+        $this->app->redirect('/commandes/' . (int) $commande['id']);
+    }
+
+    // ---------- Règles de droits ----------
+
+    private function estGestionnaire(): bool
+    {
+        return in_array($this->session->get('user_role'), self::ROLES_GESTION, true);
+    }
+
+    private function userId(): int
+    {
+        return (int) $this->session->get('user_id');
+    }
+
+    /**
+     * Un utilisateur n'accède qu'à ses commandes ; gestionnaire et administrateur à toutes.
+     *
+     * @param array<string,mixed> $commande
+     */
+    private function peutAcceder(array $commande): bool
+    {
+        return $this->estGestionnaire() || (int) ($commande['idUser'] ?? 0) === $this->userId();
+    }
+
+    /**
+     * La validation est permise au propriétaire ; livraison et annulation au personnel de gestion.
+     *
+     * @param array<string,mixed> $commande
+     * @return string[]
+     */
+    private function transitionsPermises(array $commande): array
+    {
+        $permis = [];
+        foreach (self::TRANSITIONS[(string) $commande['statut']] ?? [] as $cible) {
+            if ($cible === 'validated' || $this->estGestionnaire()) {
+                $permis[] = $cible;
+            }
+        }
+
+        return $permis;
+    }
+
+    // ---------- Accès aux données ----------
+
+    /**
+     * Charge la commande si elle existe et si l'utilisateur y a droit, sinon affiche l'erreur.
+     *
+     * @param mixed $id
+     * @return array<string,mixed>|null
+     */
+    private function chargerAutorise($id): ?array
+    {
+        if (!ctype_digit((string) $id) || (int) $id <= 0) {
+            $this->refuser(404, 'Commande introuvable.');
+            return null;
+        }
+
+        $commande = $this->ligne(
+            'SELECT c.*, cu.nom AS client_nom, cu.email AS client_email, u.nom AS user_nom
+             FROM Commande c
+             LEFT JOIN Customer cu ON cu.id = c.idCustomer
+             LEFT JOIN User u ON u.id = c.idUser
+             WHERE c.id = ?',
+            [(int) $id]
+        );
+
+        if ($commande === null) {
+            $this->refuser(404, 'Commande introuvable.');
+            return null;
+        }
+
+        if (!$this->peutAcceder($commande)) {
+            $this->refuser(403, 'Accès refusé : cette commande ne vous appartient pas.');
+            return null;
+        }
+
+        return $commande;
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    private function chargerLignes(int $idCommande): array
+    {
+        return $this->requete(
+            'SELECT cl.*, p.nom AS produit_nom, (cl.unit_price * cl.quantite) AS sous_total
+             FROM CommandeLine cl
+             JOIN Product p ON p.id = cl.idProduct
+             WHERE cl.idOrder = ?
+             ORDER BY cl.id ASC',
+            [$idCommande]
+        );
+    }
+
+    /**
+     * Le total est toujours recalculé depuis les lignes (prix unitaire copié x quantité).
+     */
+    private function recalculerTotal(int $idCommande): void
+    {
+        $this->executer(
+            'UPDATE Commande
+             SET total = (SELECT COALESCE(SUM(unit_price * quantite), 0) FROM CommandeLine WHERE idOrder = ?)
+             WHERE id = ?',
+            [$idCommande, $idCommande]
+        );
+    }
+
+    /**
+     * @param array<int,array{idProduct:int,quantite:float,unit_price:float}> $lignes
+     */
+    private function enregistrerLignes(int $idCommande, array $lignes): void
+    {
+        foreach ($lignes as $l) {
+            $ligne = new CommandeLine($this->db);
+            $ligne->idOrder    = $idCommande;
+            $ligne->idProduct  = $l['idProduct'];
+            $ligne->quantite   = $l['quantite'];
+            $ligne->unit_price = $l['unit_price']; // prix figé au moment de l'enregistrement
+            $ligne->insert();
+        }
+    }
+
+    /** Réutilise le client ayant le même email, sinon le crée. */
+    private function resoudreClient(string $nom, string $email): ?int
+    {
+        if ($nom === '') {
+            return null;
+        }
+
+        $existant = new Customer($this->db);
+        $existant->eq('email', $email)->find();
+        if ($existant->isHydrated()) {
+            return (int) $existant->id;
+        }
+
+        $client = new Customer($this->db);
+        $client->nom   = $nom;
+        $client->email = $email;
+        $client->insert();
+
+        return (int) $client->id;
+    }
+
+    // ---------- Validation ----------
+
+    /**
+     * @return array{0:?string,1:array<string,mixed>}
+     */
+    private function lireEtValider(): array
+    {
+        $data   = $this->app->request()->data;
+        $client = $data['client'] ?? [];
+        $lignes = $data['lignes'] ?? [];
+        $client = is_array($client) ? $client : [];
+        $lignes = is_array($lignes) ? $lignes : [];
+
+        $nom   = trim((string) ($client['nom'] ?? ''));
+        $email = strtolower(trim((string) ($client['email'] ?? '')));
+
+        $brutes = [];
+        foreach ($lignes as $l) {
+            if (!is_array($l)) {
+                continue;
+            }
+            $brutes[] = [
+                'idProduct' => (int) ($l['idProduct'] ?? 0),
+                'quantite'  => (float) ($l['quantite'] ?? 0),
+            ];
+        }
+
+        $saisie = ['nom' => $nom, 'email' => $email, 'lignes_brutes' => $brutes, 'lignes' => []];
+
+        if (($nom === '') !== ($email === '')) {
+            return ['Renseigne le nom et l\'email du client, ou laisse les deux vides.', $saisie];
+        }
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return ['Email invalide.', $saisie];
+        }
+        if ($brutes === []) {
+            return ['Ajoute au moins une ligne de produit.', $saisie];
+        }
+
+        foreach ($brutes as $l) {
+            if ($l['idProduct'] <= 0 || $l['quantite'] <= 0) {
+                return ['Ligne invalide : produit ou quantité manquant.', $saisie];
+            }
+
+            $product = new Product($this->db);
+            $product->find($l['idProduct']);
+            if (!$product->isHydrated()) {
+                return ['Produit introuvable (id ' . $l['idProduct'] . ').', $saisie];
+            }
+
+            $saisie['lignes'][] = [
+                'idProduct'  => $l['idProduct'],
+                'quantite'   => $l['quantite'],
+                'unit_price' => (float) $product->prix,
+            ];
+        }
+
+        return [null, $saisie];
+    }
+
+    // ---------- Affichage ----------
+
+    /**
+     * @param array<string,mixed> $saisie
+     */
+    private function afficherFormulaire(string $titre, string $action, array $saisie, ?string $erreur = null, int $status = 200): void
+    {
+        $this->app->response()->status($status);
         $this->app->render('commandes/formulaireCreer', [
-            'products' => (new Product($this->db))->findAll(),
-            'error'    => $message,
+            'titre'       => $titre,
+            'action'      => $action,
+            'error'       => $erreur,
+            'products'    => (new Product($this->db))->findAll(),
+            'client'      => ['nom' => $saisie['nom'], 'email' => $saisie['email']],
+            'lignes_init' => $saisie['lignes_brutes'],
         ]);
+    }
+
+    private function refuser(int $status, string $message): void
+    {
+        $this->app->response()->status($status);
+        $this->app->render('erreur/404', ['error' => $message]);
     }
 }

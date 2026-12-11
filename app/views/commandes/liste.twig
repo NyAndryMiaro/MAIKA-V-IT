@@ -1,0 +1,76 @@
+{% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Commandes'}] %}
+
+{% block title %}Commandes{% endblock %}
+
+{% block body %}
+{% set chemin = 'commandes' %}
+<div class="auth-card">
+    <span class="eyebrow-badge">COMMANDES</span>
+    <h1 class="auth-title">{{ gestion ? 'Toutes les commandes' : 'Mes commandes' }}</h1>
+    <p><a class="btn" href="{{ base_url }}commande/creerForm">+ Nouvelle commande</a></p>
+
+    <form class="filtres" method="get" action="{{ base_url }}commandes">
+        <input type="hidden" name="tri" value="{{ query.tri }}">
+        <input type="hidden" name="ordre" value="{{ query.ordre }}">
+        <input class="field-input" type="search" name="q" value="{{ query.q|default('') }}" placeholder="N° ou client" data-debounce>
+
+        <select class="field-input" name="statut" data-autosubmit aria-label="Statut">
+            <option value="">Tous les statuts</option>
+            {% for cle, libelle in statuts %}
+                <option value="{{ cle }}" {{ query.statut is defined and query.statut == cle ? 'selected' : '' }}>{{ libelle }}</option>
+            {% endfor %}
+            <option value="ca" {{ query.statut is defined and query.statut == 'ca' ? 'selected' : '' }}>Comptées dans le CA (validées + livrées)</option>
+            <option value="attente" {{ query.statut is defined and query.statut == 'attente' ? 'selected' : '' }}>En attente (brouillon + validées)</option>
+        </select>
+
+        <label class="muted" for="date_debut">Du</label>
+        <input class="field-input" type="date" id="date_debut" name="date_debut" value="{{ query.date_debut|default('') }}" data-autosubmit>
+        <label class="muted" for="date_fin">au</label>
+        <input class="field-input" type="date" id="date_fin" name="date_fin" value="{{ query.date_fin|default('') }}" data-autosubmit>
+
+        <button class="btn-secondaire" type="submit">Filtrer</button>
+        {% if query.q is defined or query.statut is defined or query.date_debut is defined or query.date_fin is defined %}
+            <a href="{{ base_url }}commandes">Réinitialiser</a>
+        {% endif %}
+    </form>
+
+    <p class="muted">{{ total }} commande(s) · somme des totaux : <strong>{{ somme|number_format(2, ',', ' ') }}</strong></p>
+
+    {% if commandes is empty %}
+        {% if query.q is defined or query.statut is defined or query.date_debut is defined or query.date_fin is defined %}
+            <p>Aucune commande ne correspond à ces filtres. Modifiez-les ou <a href="{{ base_url }}commandes">réinitialisez-les</a>.</p>
+        {% else %}
+            <p>Aucune commande pour le moment. Cliquez sur « Nouvelle commande » pour en créer une.</p>
+        {% endif %}
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    {% include 'partials/th_tri.twig' with {col: 'id', label: 'N°'} %}
+                    {% include 'partials/th_tri.twig' with {col: 'date', label: 'Date'} %}
+                    {% include 'partials/th_tri.twig' with {col: 'client', label: 'Client'} %}
+                    {% if gestion %}<th>Créée par</th>{% endif %}
+                    {% include 'partials/th_tri.twig' with {col: 'statut', label: 'Statut'} %}
+                    {% include 'partials/th_tri.twig' with {col: 'total', label: 'Total'} %}
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in commandes %}
+                    <tr>
+                        <td>{{ c.id }}</td>
+                        <td>{{ c.date }}</td>
+                        <td>{{ c.client_nom|default('—') }}</td>
+                        {% if gestion %}<td>{{ c.user_nom|default('—') }}</td>{% endif %}
+                        <td>{{ statuts[c.statut] }}</td>
+                        <td>{{ c.total|number_format(2, ',', ' ') }}</td>
+                        <td><a href="{{ base_url }}commandes/{{ c.id }}">Détail</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% include 'partials/pagination.twig' %}
+    {% endif %}
+</div>
+{% endblock %}

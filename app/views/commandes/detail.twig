@@ -1,0 +1,64 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Commande n° {{ commande.id }}{% endblock %}
+
+{% block body %}
+<div class="auth-card">
+    <p class="muted"><a href="{{ base_url }}commandes">← Retour aux commandes</a></p>
+    <span class="eyebrow-badge">COMMANDE N° {{ commande.id }}</span>
+    <h1 class="auth-title">Détail de la commande</h1>
+
+    <ul>
+        <li>Date : {{ commande.date }}</li>
+        <li>Statut : <strong>{{ statuts[commande.statut] }}</strong></li>
+        <li>Client :
+            {% if commande.client_nom %}
+                {{ commande.client_nom }} ({{ commande.client_email }})
+            {% else %}
+                Non renseigné
+            {% endif %}
+        </li>
+        {% if gestion %}<li>Créée par : {{ commande.user_nom|default('—') }}</li>{% endif %}
+    </ul>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Produit</th>
+                <th>Quantité</th>
+                <th>Prix unitaire</th>
+                <th>Sous-total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for l in lignes %}
+                <tr>
+                    <td>{{ l.produit_nom }}</td>
+                    <td>{{ l.quantite }}</td>
+                    <td>{{ l.unit_price|number_format(2, ',', ' ') }}</td>
+                    <td>{{ l.sous_total|number_format(2, ',', ' ') }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3"><strong>Total</strong></td>
+                <td><strong>{{ commande.total|number_format(2, ',', ' ') }}</strong></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="actions">
+        {% if commande.statut == 'draft' %}
+            <a href="{{ base_url }}commandes/{{ commande.id }}/modifier">Modifier les lignes</a>
+        {% endif %}
+
+        {% for a in actions %}
+            <form class="inline-form" action="{{ base_url }}commandes/{{ commande.id }}/statut" method="post">
+                <input type="hidden" name="statut" value="{{ a.statut }}">
+                <button class="submit-btn" type="submit">{{ a.libelle }}</button>
+            </form>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

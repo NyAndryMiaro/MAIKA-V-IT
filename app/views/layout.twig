@@ -6,27 +6,46 @@
     <title>{% block title %}Maika V'IT{% endblock %}</title>
     <link rel="stylesheet" href="{{ base_url }}css/login-inscription.css">
     <style nonce="{{ csp_nonce }}">
-        /* Seulement la structure : les couleurs et polices viennent de login-inscription.css */
-        .app-header {
-            padding: 1rem 1.5rem;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 1.5rem;
-            align-items: center;
-            border-bottom: 1px solid rgba(128, 128, 128, 0.3);
-        }
-        .app-header .brand { font-weight: 700; letter-spacing: 0.02em; color: inherit; text-decoration: none; }
-        .menu { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; font-size: 0.95rem; }
+        .app-header { padding: 1rem 1.5rem; display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; border-bottom: 1px solid rgba(128,128,128,.3); }
+        .app-header .brand { font-weight: 700; letter-spacing: .02em; color: inherit; text-decoration: none; }
+        .menu { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; font-size: .95rem; }
         .menu a { color: inherit; }
-        .menu-user { opacity: 0.7; }
+        .menu-user { opacity: .75; }
         .inline-form { display: inline; margin: 0; }
-        .app-main { max-width: 760px; margin: 2rem auto; padding: 0 1.5rem; }
+        .app-main { max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
         .app-main .auth-card { width: 100%; max-width: none; margin-bottom: 1rem; }
         .app-main table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
-        .app-main th, .app-main td { border-bottom: 1px solid rgba(128, 128, 128, 0.3); padding: 0.6rem; text-align: left; }
-        .app-main fieldset { border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 8px; margin-bottom: 1rem; }
-        .muted { opacity: 0.7; font-size: 0.9rem; }
-        .actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+        .app-main th, .app-main td { border-bottom: 1px solid rgba(128,128,128,.3); padding: .6rem; text-align: left; }
+        .app-main th a { color: inherit; text-decoration: none; }
+        .muted { opacity: .75; font-size: .9rem; }
+        .actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+        .filtres { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; margin: 1rem 0; }
+        .filtres .field-input { width: auto; min-width: 10rem; }
+
+        /* Fil d'Ariane */
+        .fil { max-width: 860px; margin: 1rem auto 0; padding: 0 1rem; font-size: .9rem; }
+        .fil ol { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; }
+        .fil li + li::before { content: "›"; margin-right: .4rem; opacity: .6; }
+
+        /* Messages : texte + icône, pas seulement la couleur */
+        .alert-success::before { content: "✔ "; font-weight: 700; }
+        .alert-error::before { content: "✖ "; font-weight: 700; }
+
+        /* Boutons : 3 niveaux (principal .submit-btn, secondaire, danger) */
+        .btn, .btn-secondaire, .btn-danger { display: inline-block; padding: .5rem 1rem; border-radius: 8px; font: inherit; cursor: pointer; text-decoration: none; background: transparent; color: inherit; border: 1px solid currentColor; }
+        .btn-danger { color: #d64545; border-color: #d64545; }
+        button[disabled] { opacity: .6; cursor: wait; }
+
+        /* Cartes du tableau de bord */
+        .cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin: 1rem 0; }
+        .carte { border: 1px solid rgba(128,128,128,.3); border-radius: 10px; padding: 1rem; }
+        .carte strong { display: block; font-size: 1.6rem; }
+
+        @media (max-width: 640px) {
+            .app-main table { display: block; overflow-x: auto; white-space: nowrap; }
+            .filtres .field-input, .filtres select { width: 100%; }
+            .app-header { gap: .75rem; }
+        }
     </style>
     {% block head %}{% endblock %}
 </head>
@@ -35,24 +54,51 @@
         <a class="brand" href="{{ base_url }}">Maika V'IT</a>
         {% include 'partials/nav.twig' %}
     </header>
+
+    {% if fil is defined %}{% include 'partials/breadcrumb.twig' %}{% endif %}
+
     <main class="app-main">
-        {% if flash_success %}
-            <p class="alert-success">{{ flash_success }}</p>
-        {% endif %}
+        {% if flash_success %}<p class="alert-success" role="status">{{ flash_success }}</p>{% endif %}
+        {% if flash_error %}<p class="alert-error" role="alert">{{ flash_error }}</p>{% endif %}
         {% block body %}{% endblock %}
     </main>
 
     <script nonce="{{ csp_nonce }}">
-        // Retour visuel après un clic sur un bouton d'envoi : évite le double envoi
+        // Double envoi : bouton désactivé après le clic
         document.addEventListener('submit', function (e) {
             setTimeout(function () {
                 if (e.defaultPrevented) { return; }
                 var btn = e.target.querySelector('button[type="submit"]');
                 if (btn) {
+                    btn.dataset.label = btn.textContent;
                     btn.disabled = true;
                     btn.textContent = 'Veuillez patienter…';
                 }
             }, 0);
+        });
+        // Bouton « retour » du navigateur : on réactive les boutons
+        window.addEventListener('pageshow', function (e) {
+            if (!e.persisted) { return; }
+            document.querySelectorAll('button[type="submit"][data-label]').forEach(function (b) {
+                b.disabled = false;
+                b.textContent = b.dataset.label;
+            });
+        });
+        // Recherche avec délai de déclenchement (400 ms après la dernière frappe)
+        document.querySelectorAll('input[data-debounce]').forEach(function (input) {
+            var t;
+            input.addEventListener('input', function () {
+                clearTimeout(t);
+                t = setTimeout(function () { input.form.submit(); }, 400);
+            });
+            if (input.value !== '' && new URLSearchParams(location.search).has(input.name)) {
+                input.focus();
+                input.setSelectionRange(input.value.length, input.value.length);
+            }
+        });
+        // Filtres : envoi dès le changement
+        document.querySelectorAll('[data-autosubmit]').forEach(function (el) {
+            el.addEventListener('change', function () { el.form.submit(); });
         });
     </script>
 </body>

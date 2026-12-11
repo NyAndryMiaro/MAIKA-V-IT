@@ -86,11 +86,7 @@
         <p class="auth-subtitle">Créez votre compte.</p>
 
 {% if register_errors is defined and register_errors is not empty %}
-    <ul class="register-errors">
-        {% for err in register_errors %}
-            <li>{{ err }}</li>
-        {% endfor %}
-    </ul>
+{% if register_errors.general is defined %}<p class="alert-error">{{ register_errors.general }}</p>{% endif %}
 {% endif %}
 
         <form class="auth-form" action="/inscription" method="post">
@@ -109,6 +105,10 @@
               placeholder="Votre nom"
               required
             />
+            {% if register_errors.nom is defined %}<p class="alert-error">{{ register_errors.nom }}</p>{% endif %}
+{% if register_errors.email is defined %}<p class="alert-error">{{ register_errors.email }}</p>{% endif %}
+{% if register_errors.motdepasse is defined %}<p class="alert-error">{{ register_errors.motdepasse }}</p>{% endif %}
+{% if register_errors.confirmation is defined %}<p class="alert-error">{{ register_errors.confirmation }}</p>{% endif %}
           </div>
 
           <div class="field-group">

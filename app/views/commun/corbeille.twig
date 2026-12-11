@@ -1,0 +1,35 @@
+{% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: chemin|capitalize, url: (chemin == 'clients' ? 'clients' : 'visiteur/product/liste')}, {label: 'Corbeille'}] %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block body %}
+<div class="auth-card">
+    <span class="eyebrow-badge">CORBEILLE</span>
+    <h1 class="auth-title">{{ titre }}</h1>
+
+    {% if lignes is empty %}
+        <p>La corbeille est vide. Les éléments supprimés apparaîtront ici et pourront être restaurés.</p>
+    {% else %}
+        <table>
+            <thead><tr><th>Élément</th><th>Supprimé le</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for l in lignes %}
+                <tr>
+                    <td>{{ l.libelle }}</td>
+                    <td>{{ l.deleted_at }}</td>
+                    <td class="actions">
+                        <form class="inline-form" action="{{ base_url }}{{ chemin }}/{{ l.id }}/restaurer" method="post">
+                            <button class="btn-secondaire" type="submit">Restaurer</button>
+                        </form>
+                        {% if auth.role == 'Administrateur' %}
+                            <a class="btn-danger" href="{{ base_url }}{{ chemin }}/{{ l.id }}/supprimer-definitivement">Supprimer définitivement</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>
+{% endblock %}

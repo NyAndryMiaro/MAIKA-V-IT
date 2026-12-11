@@ -1,0 +1,21 @@
+{% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: titre}] %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block body %}
+<div class="auth-card">
+    <h1 class="auth-title">{{ titre }}</h1>
+
+    {% if error %}<p class="alert-error" role="alert">{{ error }}</p>{% endif %}
+
+    <p class="auth-subtitle">{{ message }}</p>
+
+    <form class="auth-form" action="{{ base_url }}{{ action|trim('/', 'left') }}" method="post">
+        <button class="submit-btn" type="submit">{{ bouton }}</button>
+    </form>
+
+    <hr class="card-divider">
+    <p class="card-footer-text"><a class="card-footer-link" href="{{ base_url }}{{ retour }}">Annuler</a></p>
+</div>
+{% endblock %}

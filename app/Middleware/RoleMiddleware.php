@@ -41,7 +41,11 @@ class RoleMiddleware
         $role = $this->session->get('user_role');
 
         if (!is_string($role) || !in_array($role, $this->rolesAutorises, true)) {
-            $this->app->halt(403, 'Accès refusé : droits insuffisants.');
+            $this->app->response()->status(403);
+            $this->app->render('erreur/404', [
+                'error' => 'Accès refusé : vous n\'avez pas les droits nécessaires pour cette page.',
+            ]);
+            $this->app->stop();
         }
     }
 }

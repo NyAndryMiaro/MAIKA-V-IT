@@ -1,0 +1,13 @@
+<p>
+    {% if page > 1 %}
+        <a href="{{ base_url }}{{ chemin }}?{{ (query|merge({page: page - 1}))|url_encode }}">Précédent</a>
+    {% else %}
+        <span class="muted">Précédent</span>
+    {% endif %}
+    · Page {{ page }} ·
+    {% if hasNext %}
+        <a href="{{ base_url }}{{ chemin }}?{{ (query|merge({page: page + 1}))|url_encode }}">Suivant</a>
+    {% else %}
+        <span class="muted">Suivant</span>
+    {% endif %}
+</p>

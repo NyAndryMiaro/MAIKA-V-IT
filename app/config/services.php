@@ -109,12 +109,14 @@ if (PHP_SAPI === 'cli') {
 }
 $session = new Session($sessionOptions);
 
-// Message flash : lu une seule fois puis supprimé
-$flashSuccess = $session->get('flash_success');
-if ($flashSuccess !== null) {
-    $session->delete('flash_success');
+// Messages flash : lus une seule fois puis supprimés
+foreach (['flash_success', 'flash_error'] as $cle) {
+    $valeur = $session->get($cle);
+    if ($valeur !== null) {
+        $session->delete($cle);
+    }
+    $twig->addGlobal($cle, $valeur);
 }
-$twig->addGlobal('flash_success', $flashSuccess);
 
 // Utilisateur connecté, exposé à toutes les vues (menu par rôle)
 $twig->addGlobal('auth', [
@@ -158,4 +160,17 @@ $app->registerContainerHandler(function ($class, $params) use ($container) {
 // Helper for non-route code: $app->make(SomeClass::class)
 $app->map('make', function ($class, $params = []) use ($container) {
     return $container->create($class, $params);
+});
+
+// Pages d'erreur sans trace technique pour l'utilisateur
+$app->map('notFound', function () use ($app) {
+    $app->response()->status(404);
+    $app->render('erreur/404', ['error' => 'Page introuvable.']);
+});
+
+$app->map('error', function (\Throwable $e) use ($app) {
+    error_log($e->getMessage() . ' (' . $e->getFile() . ':' . $e->getLine() . ')');
+    $app->response()->clearBody()->status(500);
+    $app->render('erreur/404', ['error' => 'Une erreur est survenue. Veuillez réessayer plus tard.']);
+    $app->response()->send();
 });

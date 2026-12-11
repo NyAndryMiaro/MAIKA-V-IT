@@ -1,0 +1,4 @@
+ALTER TABLE Product ADD COLUMN stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0);
+ALTER TABLE Product ADD COLUMN deleted_at TEXT;
+ALTER TABLE Customer ADD COLUMN deleted_at TEXT;
+UPDATE Product SET stock = 50 WHERE stock = 0;

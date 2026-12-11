@@ -11,8 +11,7 @@ use flight\ActiveRecord;
  * @property int|null $idOrder
  * @property int|null $idProduct
  * @property float    $quantite
- *
- * @link https://docs.flightphp.com/awesome-plugins/active-record
+ * @property float    $unit_price
  */
 class CommandeLine extends ActiveRecord
 {

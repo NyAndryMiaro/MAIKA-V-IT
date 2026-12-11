@@ -1,50 +1,72 @@
 {% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Produits'}] %}
 
 {% block title %}Liste des produits{% endblock %}
 
 {% block body %}
-<div class="card">
-    <h1>Liste des produits</h1>
+{% set chemin = 'visiteur/product/liste' %}
+{% set peut_gerer = auth.role == 'Gestionnaire' or auth.role == 'Administrateur' %}
+<div class="auth-card">
+    <span class="eyebrow-badge">CATALOGUE</span>
+    <h1 class="auth-title">Produits ({{ total }})</h1>
 
-    {% set currentPage = page|default(1) %}
+    {% if peut_gerer %}
+        <p class="actions">
+            <a class="btn" href="{{ base_url }}produits/creer">+ Nouveau produit</a>
+            <a class="btn-secondaire" href="{{ base_url }}produits/corbeille">Corbeille</a>
+        </p>
+    {% endif %}
+
+    <form class="filtres" method="get" action="{{ base_url }}{{ chemin }}">
+        <input type="hidden" name="tri" value="{{ query.tri }}">
+        <input type="hidden" name="ordre" value="{{ query.ordre }}">
+        <input class="field-input" type="search" name="q" value="{{ query.q|default('') }}" placeholder="Rechercher un produit" data-debounce>
+        <select class="field-input" name="categorie" data-autosubmit aria-label="Catégorie">
+            <option value="">Toutes les catégories</option>
+            {% for c in categories %}
+                <option value="{{ c.id }}" {{ query.categorie is defined and query.categorie == c.id ? 'selected' : '' }}>{{ c.nom }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn-secondaire" type="submit">Filtrer</button>
+        {% if query.q is defined or query.categorie is defined %}<a href="{{ base_url }}{{ chemin }}">Réinitialiser</a>{% endif %}
+    </form>
 
     {% if products is empty %}
-        <p>Aucun produit disponible.</p>
+        {% if query.q is defined or query.categorie is defined %}
+            <p>Aucun produit ne correspond à votre recherche. Modifiez les filtres ou <a href="{{ base_url }}{{ chemin }}">réinitialisez-les</a>.</p>
+        {% else %}
+            <p>Aucun produit disponible pour le moment.{% if peut_gerer %} Cliquez sur « Nouveau produit » pour en ajouter.{% endif %}</p>
+        {% endif %}
     {% else %}
         <table>
             <thead>
                 <tr>
-                    <th>Nom</th>
-                    <th>Prix</th>
-                    <th>Détail</th>
+                    {% include 'partials/th_tri.twig' with {col: 'nom', label: 'Nom'} %}
+                    {% include 'partials/th_tri.twig' with {col: 'categorie', label: 'Catégorie'} %}
+                    {% include 'partials/th_tri.twig' with {col: 'prix', label: 'Prix'} %}
+                    {% include 'partials/th_tri.twig' with {col: 'stock', label: 'Stock'} %}
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for product in products %}
                     <tr>
                         <td>{{ product.nom }}</td>
+                        <td>{{ product.categorie_nom|default('—') }}</td>
                         <td>{{ product.prix|number_format(2, ',', ' ') }}</td>
-                        <td><a href="{{ base_url }}visiteur/product/detail/{{ product.id }}">Détails</a></td>
+                        <td>{{ product.stock }}</td>
+                        <td>
+                            <a href="{{ base_url }}visiteur/product/detail/{{ product.id }}">Détails</a>
+                            {% if peut_gerer %}
+                                · <a href="{{ base_url }}produits/{{ product.id }}/modifier">Modifier</a>
+                                · <a href="{{ base_url }}produits/{{ product.id }}/supprimer">Corbeille</a>
+                            {% endif %}
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
+        {% include 'partials/pagination.twig' %}
     {% endif %}
-
-    <p>
-        {% if currentPage > 1 %}
-            <a href="{{ base_url }}visiteur/product/liste?page={{ currentPage - 1 }}">Précédent</a>
-        {% else %}
-            <span class="muted">Précédent</span>
-        {% endif %}
-
-        · Page {{ currentPage }} ·
-
-        {% if hasNext %}
-            <a href="{{ base_url }}visiteur/product/liste?page={{ currentPage + 1 }}">Suivant</a>
-        {% else %}
-            <span class="muted">Suivant</span>
-        {% endif %}
-    </p>
 </div>
 {% endblock %}

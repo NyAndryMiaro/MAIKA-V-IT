@@ -1,0 +1,48 @@
+{% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Mon profil'}] %}
+
+{% block title %}Mon profil{% endblock %}
+
+{% block body %}
+<div class="auth-card">
+    <span class="eyebrow-badge">COMPTE</span>
+    <h1 class="auth-title">Mes informations</h1>
+
+    <form class="auth-form" action="{{ base_url }}profil" method="post">
+        <div class="field-group">
+            <label class="field-label" for="nom">Nom</label>
+            <input class="field-input" type="text" id="nom" name="nom" value="{{ user.nom }}" maxlength="100" required>
+            {% if erreurs_profil.nom is defined %}<p class="alert-error" role="alert">{{ erreurs_profil.nom }}</p>{% endif %}
+        </div>
+        <div class="field-group">
+            <label class="field-label" for="email">Adresse e-mail</label>
+            <input class="field-input" type="email" id="email" name="email" value="{{ user.email }}" required>
+            {% if erreurs_profil.email is defined %}<p class="alert-error" role="alert">{{ erreurs_profil.email }}</p>{% endif %}
+        </div>
+        <button class="submit-btn" type="submit">Enregistrer</button>
+    </form>
+</div>
+
+<div class="auth-card">
+    <h1 class="auth-title">Changer le mot de passe</h1>
+
+    <form class="auth-form" action="{{ base_url }}profil/mot-de-passe" method="post">
+        <div class="field-group">
+            <label class="field-label" for="ancien">Ancien mot de passe</label>
+            <input class="field-input" type="password" id="ancien" name="ancien" required>
+            {% if erreurs_mdp.ancien is defined %}<p class="alert-error" role="alert">{{ erreurs_mdp.ancien }}</p>{% endif %}
+        </div>
+        <div class="field-group">
+            <label class="field-label" for="nouveau">Nouveau mot de passe</label>
+            <input class="field-input" type="password" id="nouveau" name="nouveau" required>
+            {% if erreurs_mdp.nouveau is defined %}<p class="alert-error" role="alert">{{ erreurs_mdp.nouveau }}</p>{% endif %}
+        </div>
+        <div class="field-group">
+            <label class="field-label" for="confirmation">Confirmer le nouveau mot de passe</label>
+            <input class="field-input" type="password" id="confirmation" name="confirmation" required>
+            {% if erreurs_mdp.confirmation is defined %}<p class="alert-error" role="alert">{{ erreurs_mdp.confirmation }}</p>{% endif %}
+        </div>
+        <button class="submit-btn" type="submit">Changer le mot de passe</button>
+    </form>
+</div>
+{% endblock %}

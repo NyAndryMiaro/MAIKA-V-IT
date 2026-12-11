@@ -9,10 +9,10 @@ use flight\ActiveRecord;
 /**
  * @property int         $id
  * @property int|null    $idCustomer
+ * @property int|null    $idUser
  * @property string|null $date
  * @property float|null  $total
- *
- * @link https://docs.flightphp.com/awesome-plugins/active-record
+ * @property string      $statut
  */
 class Commande extends ActiveRecord
 {

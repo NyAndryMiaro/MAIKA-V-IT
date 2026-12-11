@@ -1,4 +1,5 @@
 {% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Clients', url: 'clients'}, {label: titre}] %}
 
 {% block title %}{{ titre }}{% endblock %}
 
@@ -7,31 +8,25 @@
     <span class="eyebrow-badge">CLIENTS</span>
     <h1 class="auth-title">{{ titre }}</h1>
 
-    {% if erreurs is not empty %}
-        <ul class="register-errors">
-            {% for err in erreurs %}<li>{{ err }}</li>{% endfor %}
-        </ul>
-    {% endif %}
+    {% if erreurs.general is defined %}<p class="alert-error" role="alert">{{ erreurs.general }}</p>{% endif %}
 
-    <form class="auth-form" action="{{ action }}" method="post">
+    <form class="auth-form" action="{{ base_url }}{{ action|trim('/', 'left') }}" method="post">
         <div class="field-group">
             <label class="field-label" for="nom">Nom</label>
-            <input class="field-input" type="text" id="nom" name="nom"
-                   value="{{ client.nom }}" maxlength="100" placeholder="Nom du client" required>
+            <input class="field-input" type="text" id="nom" name="nom" value="{{ client.nom }}" maxlength="100" required>
+            {% if erreurs.nom is defined %}<p class="alert-error" role="alert">{{ erreurs.nom }}</p>{% endif %}
         </div>
 
         <div class="field-group">
             <label class="field-label" for="email">Adresse e-mail</label>
-            <input class="field-input" type="email" id="email" name="email"
-                   value="{{ client.email }}" placeholder="nom@exemple.fr" required>
+            <input class="field-input" type="email" id="email" name="email" value="{{ client.email }}" required>
+            {% if erreurs.email is defined %}<p class="alert-error" role="alert">{{ erreurs.email }}</p>{% endif %}
         </div>
 
         <button class="submit-btn" type="submit">Enregistrer</button>
     </form>
 
     <hr class="card-divider">
-    <p class="card-footer-text">
-        <a class="card-footer-link" href="{{ base_url }}clients">← Retour aux clients</a>
-    </p>
+    <p class="card-footer-text"><a class="card-footer-link" href="{{ base_url }}clients">Annuler</a></p>
 </div>
 {% endblock %}

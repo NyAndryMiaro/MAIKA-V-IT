@@ -1,0 +1,6 @@
+{% set sens = (query.tri == col and query.ordre == 'asc') ? 'desc' : 'asc' %}
+<th>
+    <a href="{{ base_url }}{{ chemin }}?{{ (query|merge({tri: col, ordre: sens, page: 1}))|url_encode }}">
+        {{ label }}{% if query.tri == col %} {{ query.ordre == 'asc' ? '▲' : '▼' }}{% endif %}
+    </a>
+</th>

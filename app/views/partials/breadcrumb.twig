@@ -1,0 +1,13 @@
+<nav class="fil" aria-label="Fil d'Ariane">
+    <ol>
+        {% for item in fil %}
+            <li>
+                {% if item.url is defined %}
+                    <a href="{{ base_url }}{{ item.url }}">{{ item.label }}</a>
+                {% else %}
+                    <span aria-current="page">{{ item.label }}</span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+</nav>
