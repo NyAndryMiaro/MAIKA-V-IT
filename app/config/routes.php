@@ -37,6 +37,10 @@ $router->group('', function (Router $router) use ($config, $app) {
         $router->get('/visiteur/product/liste/', [VisiteurController::class, 'liste']);
         $router->get('/visiteur/product/detail/@id:[0-9]+', [VisiteurController::class, 'detail']);
 
+        // Reinitialisation de mot de passe
+        $router->get('/reset-password', [PasswordController::class, 'resetForm']);
+        $router->post('/reset-password', [PasswordController::class, 'resetSubmit']);
+
         // Authentification
         $router->get('/login', [LoginController::class, 'index']);
         $router->post('/login', [LoginController::class, 'login']);
@@ -86,6 +90,9 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->post('/produits/@id:[0-9]+/restaurer', [ProduitController::class, 'restaurer']);
 
             $router->get('/password', [PasswordController::class, 'index']);
+            $router->get('/password/valider/@id:[0-9]+', [PasswordController::class, 'valider']);
+            $router->get('/password/refuser/@id:[0-9]+', [PasswordController::class, 'refuser']);
+            
         }, [AuthMiddleware::class, GestionMiddleware::class]);
 
         // Administrateur : suppression définitive
