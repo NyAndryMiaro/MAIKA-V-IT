@@ -10,9 +10,9 @@
         {% if auth.role == 'Utilisateur' %}
             <a href="{{ base_url }}commande/creerForm">Nouvelle commande</a>
         {% elseif auth.role == 'Gestionnaire' %}
-            {# Stock et ressources : lien à ajouter quand la page existera #}
+            <a href="{{ base_url }}clients">Clients</a>
         {% elseif auth.role == 'Administrateur' %}
-            {# Gestion du catalogue : lien à ajouter quand la page existera #}
+            <a href="{{ base_url }}clients">Clients</a>
         {% endif %}
 
         <span class="menu-user">{{ auth.nom }}{% if auth.role %} ({{ auth.role }}){% endif %}</span>

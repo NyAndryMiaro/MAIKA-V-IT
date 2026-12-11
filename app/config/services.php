@@ -108,6 +108,14 @@ if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
+
+// Message flash : lu une seule fois puis supprimé
+$flashSuccess = $session->get('flash_success');
+if ($flashSuccess !== null) {
+    $session->delete('flash_success');
+}
+$twig->addGlobal('flash_success', $flashSuccess);
+
 // Utilisateur connecté, exposé à toutes les vues (menu par rôle)
 $twig->addGlobal('auth', [
     'id'   => $session->get('user_id'),

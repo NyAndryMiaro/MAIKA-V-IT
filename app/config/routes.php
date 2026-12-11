@@ -12,14 +12,17 @@ use App\Controller\CommandeController;
 use App\Controller\HomeController;
 use App\Controller\InscriptionController;
 use App\Controller\LoginController;
-use App\Controller\PostController;
+use App\Controller\PostController;  
 use App\Controller\VisiteurController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
+use App\Controller\ClientController;
+use App\Middleware\RoleMiddleware;
+use flight\Session;
 use flight\net\Router;
 
-$router->group('', function (Router $router) use ($config) {
+$router->group('', function (Router $router) use ($config, $app) {
     // Pages publiques (sans base de données)
     $router->get('/', [HomeController::class, 'index']);
     $router->get('/home', [HomeController::class, 'index']);
@@ -51,5 +54,23 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/creerForm', [CommandeController::class, 'creerCommande']);
             $router->post('/create', [CommandeController::class, 'creer']);
         }, [AuthMiddleware::class]);
+
+$roleClients = new RoleMiddleware(
+    $app,
+    $app->make(Session::class),
+    ['Gestionnaire', 'Administrateur']
+);
+
+        $router->group('', function (Router $router) {
+            $router->get('/clients', [ClientController::class, 'liste']);
+            $router->get('/clients/', [ClientController::class, 'liste']);
+            $router->get('/clients/creer', [ClientController::class, 'creerForm']);
+            $router->post('/clients/creer', [ClientController::class, 'creer']);
+            $router->get('/clients/@id:[0-9]+', [ClientController::class, 'detail']);
+            $router->get('/clients/@id:[0-9]+/modifier', [ClientController::class, 'modifierForm']);
+            $router->post('/clients/@id:[0-9]+/modifier', [ClientController::class, 'modifier']);
+            $router->get('/clients/@id:[0-9]+/supprimer', [ClientController::class, 'supprimerForm']);
+            $router->post('/clients/@id:[0-9]+/supprimer', [ClientController::class, 'supprimer']);
+        }, [AuthMiddleware::class, $roleClients]);
     }
 }, [SecurityHeadersMiddleware::class]);

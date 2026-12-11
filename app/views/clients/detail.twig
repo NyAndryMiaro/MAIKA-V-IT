@@ -1,0 +1,19 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ client.nom }}{% endblock %}
+
+{% block body %}
+<div class="card">
+    <p class="muted"><a href="{{ base_url }}clients">← Retour aux clients</a></p>
+    <h1>Détail du client</h1>
+    <ul>
+        <li>ID : {{ client.id }}</li>
+        <li>Nom : {{ client.nom }}</li>
+        <li>Email : {{ client.email }}</li>
+    </ul>
+    <p>
+        <a href="{{ base_url }}clients/{{ client.id }}/modifier">Modifier</a> ·
+        <a href="{{ base_url }}clients/{{ client.id }}/supprimer">Supprimer</a>
+    </p>
+</div>
+{% endblock %}
