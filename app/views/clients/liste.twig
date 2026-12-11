@@ -1,0 +1,51 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Clients{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Clients ({{ total }})</h1>
+    <p><a href="{{ base_url }}clients/creer">+ Nouveau client</a></p>
+
+    {% set currentPage = page|default(1) %}
+
+    {% if clients is empty %}
+        <p>Aucun client enregistré pour le moment.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr><th>Nom</th><th>Email</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                    <tr>
+                        <td>{{ client.nom }}</td>
+                        <td>{{ client.email }}</td>
+                        <td>
+                            <a href="{{ base_url }}clients/{{ client.id }}">Détail</a> ·
+                            <a href="{{ base_url }}clients/{{ client.id }}/modifier">Modifier</a> ·
+                            <a href="{{ base_url }}clients/{{ client.id }}/supprimer">Supprimer</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <p>
+        {% if currentPage > 1 %}
+            <a href="{{ base_url }}clients?page={{ currentPage - 1 }}">Précédent</a>
+        {% else %}
+            <span class="muted">Précédent</span>
+        {% endif %}
+
+        · Page {{ currentPage }} ·
+
+        {% if hasNext %}
+            <a href="{{ base_url }}clients?page={{ currentPage + 1 }}">Suivant</a>
+        {% else %}
+            <span class="muted">Suivant</span>
+        {% endif %}
+    </p>
+</div>
+{% endblock %}

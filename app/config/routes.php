@@ -8,19 +8,27 @@
  * @var \App\Utils\Config $config
  */
 
-use App\Controller\HomeController;
-use App\Controller\VisiteurController;
-use App\Controller\PostController;
 use App\Controller\CommandeController;
+use App\Controller\HomeController;
+use App\Controller\InscriptionController;
+use App\Controller\LoginController;
+use App\Controller\PostController;  
+use App\Controller\VisiteurController;
+use App\Middleware\AuthMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
+use App\Controller\ClientController;
+use App\Middleware\RoleMiddleware;
+use flight\Session;
 use flight\net\Router;
 
-$router->group('', function (Router $router) use ($config) {
+$router->group('', function (Router $router) use ($config, $app) {
+    // Pages publiques (sans base de données)
     $router->get('/', [HomeController::class, 'index']);
+    $router->get('/home', [HomeController::class, 'index']);
 
-    // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {
+        // Démo skeleton (non reliée au menu)
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
 
@@ -29,15 +37,40 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
         });
 
-        // $router->get('/visiteur/product/liste', [VisiteurController::class, 'liste']);
-        // $router->get('/visiteur/product/liste/@page:[0-9]+', [VisiteurController::class, 'liste']);
+        // Visiteurs : aucune connexion requise
         $router->get('/visiteur/product/liste', [VisiteurController::class, 'liste']);
         $router->get('/visiteur/product/liste/', [VisiteurController::class, 'liste']);
-
         $router->get('/visiteur/product/detail/@id:[0-9]+', [VisiteurController::class, 'detail']);
 
-        $router->get('/commande/creerForm', [CommandeController::class, 'creerCommande']);
-        $router->post('/commande/create', [CommandeController::class, 'creer']);
+        // Authentification
+        $router->get('/login', [LoginController::class, 'index']);
+        $router->post('/login', [LoginController::class, 'login']);
+        $router->post('/logout', [LoginController::class, 'logout']);
+        $router->get('/inscription', [InscriptionController::class, 'formulaire']);
+        $router->post('/inscription', [InscriptionController::class, 'inscrire']);
 
+        // Commandes : connexion requise
+        $router->group('/commande', function (Router $router) {
+            $router->get('/creerForm', [CommandeController::class, 'creerCommande']);
+            $router->post('/create', [CommandeController::class, 'creer']);
+        }, [AuthMiddleware::class]);
+
+$roleClients = new RoleMiddleware(
+    $app,
+    $app->make(Session::class),
+    ['Gestionnaire', 'Administrateur']
+);
+
+        $router->group('', function (Router $router) {
+            $router->get('/clients', [ClientController::class, 'liste']);
+            $router->get('/clients/', [ClientController::class, 'liste']);
+            $router->get('/clients/creer', [ClientController::class, 'creerForm']);
+            $router->post('/clients/creer', [ClientController::class, 'creer']);
+            $router->get('/clients/@id:[0-9]+', [ClientController::class, 'detail']);
+            $router->get('/clients/@id:[0-9]+/modifier', [ClientController::class, 'modifierForm']);
+            $router->post('/clients/@id:[0-9]+/modifier', [ClientController::class, 'modifier']);
+            $router->get('/clients/@id:[0-9]+/supprimer', [ClientController::class, 'supprimerForm']);
+            $router->post('/clients/@id:[0-9]+/supprimer', [ClientController::class, 'supprimer']);
+        }, [AuthMiddleware::class, $roleClients]);
     }
 }, [SecurityHeadersMiddleware::class]);

@@ -1,0 +1,282 @@
+:root {
+  --red-primary: #98302B;
+  --red-dark: #7A231E;
+  --red-dark-hover: #641B17;
+  --cream-card: #FDF8F2;
+  --cream-badge: #F4E6DF;
+  --cream-badge-right: #F7ECE6;
+  --white: #FFFFFF;
+  --text-dark: #2C1D1B;
+  --text-muted-dark: #6E5E5B;
+  --text-placeholder: #8A7F7D;
+  --border-input: #CFC5C2;
+  --divider-left: #E7DDD7;
+  --divider-right: rgba(255, 255, 255, 0.22);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--white);
+}
+
+/* Plein écran fluide : occupe toute la largeur et toute la hauteur visible */
+.split-frame {
+  width: 100%;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+/* Moitié gauche : fond bordeaux */
+.panel-left {
+  background-color: var(--red-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 32px;
+}
+
+/* Moitié droite : fond blanc */
+.panel-right {
+  background-color: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 32px;
+}
+
+/* Cartes compactes pour éviter le scroll vertical */
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 20px;
+  padding: 26px 32px 24px;
+  box-shadow: 0 18px 42px rgba(28, 12, 10, 0.22);
+}
+
+.card-login {
+  background-color: var(--cream-card);
+  color: var(--text-dark);
+}
+
+.card-register {
+  background-color: var(--red-primary);
+  color: var(--white);
+  box-shadow: 0 18px 42px rgba(82, 22, 19, 0.28);
+}
+
+/* Badge ESPACE COMPTE */
+.eyebrow-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+
+.card-login .eyebrow-badge {
+  background-color: var(--cream-badge);
+  color: var(--red-primary);
+}
+
+.card-register .eyebrow-badge {
+  background-color: var(--cream-badge-right);
+  color: var(--red-primary);
+}
+
+/* Titre principal serif */
+.auth-title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(32px, 3vw, 42px);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.3px;
+  margin-bottom: 6px;
+}
+
+.card-login .auth-title {
+  color: #241917;
+}
+
+.card-register .auth-title {
+  color: var(--white);
+}
+
+/* Sous-titre */
+.auth-subtitle {
+  font-size: 13.5px;
+  font-weight: 400;
+  margin-bottom: 18px;
+}
+
+.card-login .auth-subtitle {
+  color: var(--text-muted-dark);
+}
+
+.card-register .auth-subtitle {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* Formulaire */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.card-login .field-label {
+  color: #362523;
+}
+
+.card-register .field-label {
+  color: var(--white);
+}
+
+.field-input {
+  width: 100%;
+  height: 40px;
+  border-radius: 9px;
+  padding: 0 13px;
+  font-family: inherit;
+  font-size: 13px;
+  background-color: var(--white);
+  color: var(--text-dark);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.field-input::placeholder {
+  color: var(--text-placeholder);
+}
+
+.card-login .field-input {
+  border: 1px solid var(--border-input);
+}
+
+.card-login .field-input:focus {
+  border-color: var(--red-primary);
+  box-shadow: 0 0 0 3px rgba(152, 48, 43, 0.12);
+}
+
+.card-register .field-input {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.card-register .field-input:focus {
+  border-color: var(--white);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
+}
+
+/* Boutons principaux */
+.submit-btn {
+  width: 100%;
+  height: 42px;
+  border-radius: 9px;
+  border: none;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 4px;
+  transition: background-color 0.15s ease, transform 0.05s ease;
+}
+
+.submit-btn:active {
+  transform: translateY(1px);
+}
+
+.card-login .submit-btn {
+  background-color: var(--red-dark);
+  color: var(--white);
+}
+
+.card-login .submit-btn:hover {
+  background-color: var(--red-dark-hover);
+}
+
+.card-register .submit-btn {
+  background-color: var(--cream-card);
+  color: var(--red-dark);
+}
+
+.card-register .submit-btn:hover {
+  background-color: #F4EAE0;
+}
+
+/* Séparateur et pied de carte */
+.card-divider {
+  border: none;
+  height: 1px;
+  margin: 15px 0 12px;
+}
+
+.card-login .card-divider {
+  background-color: var(--divider-left);
+}
+
+.card-register .card-divider {
+  background-color: var(--divider-right);
+}
+
+.card-footer-text {
+  text-align: center;
+  font-size: 12px;
+}
+
+.card-login .card-footer-text {
+  color: var(--text-muted-dark);
+}
+
+.card-register .card-footer-text {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.card-footer-link {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin-left: 3px;
+}
+
+.card-login .card-footer-link {
+  color: var(--red-dark);
+}
+
+.card-register .card-footer-link {
+  color: var(--white);
+}
+
+/* Écrans plus étroits : passage en colonne */
+@media (max-width: 960px) {
+  .split-frame {
+    grid-template-columns: 1fr;
+  }
+}
+
+.alert-error { color: #98302B; font-size: 13px; margin-bottom: 14px; font-weight: 600; }
+.alert-success { color: #1E6B3B; font-size: 13px; margin-bottom: 14px; font-weight: 600; }
+.register-errors { color: #FFE7BA; font-size: 13px; margin-bottom: 14px; padding-left: 18px; }

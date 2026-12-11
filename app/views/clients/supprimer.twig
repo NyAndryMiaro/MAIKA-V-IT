@@ -1,0 +1,26 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Supprimer le client{% endblock %}
+
+{% block body %}
+<div class="auth-card">
+    <span class="eyebrow-badge">CLIENTS</span>
+    <h1 class="auth-title">Supprimer le client</h1>
+
+    {% if error %}<p class="alert-error">{{ error }}</p>{% endif %}
+
+    <p class="auth-subtitle">
+        Voulez-vous vraiment supprimer <strong>{{ client.nom }}</strong> ({{ client.email }}) ?
+        Cette action est définitive.
+    </p>
+
+    <form class="auth-form" action="{{ base_url }}clients/{{ client.id }}/supprimer" method="post">
+        <button class="submit-btn" type="submit">Oui, supprimer</button>
+    </form>
+
+    <hr class="card-divider">
+    <p class="card-footer-text">
+        <a class="card-footer-link" href="{{ base_url }}clients">Annuler</a>
+    </p>
+</div>
+{% endblock %}

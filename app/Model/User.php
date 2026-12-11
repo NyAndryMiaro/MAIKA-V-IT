@@ -23,4 +23,11 @@ class User extends ActiveRecord
     {
         parent::__construct($databaseConnection, 'User');
     }
+
+    public function findByEmail(string $email): ?self
+    {
+        $this->eq('email', $email)->find();
+
+        return $this->isHydrated() ? $this : null;
+    }
 }
