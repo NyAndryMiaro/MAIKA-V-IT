@@ -11,6 +11,7 @@ use App\Controller\ProduitController;
 use App\Controller\ProfilController;
 use App\Controller\VisiteurController;
 use App\Middleware\AdminMiddleware;
+use App\Controller\PasswordController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\GestionMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -20,7 +21,7 @@ use flight\net\Router;
 $router->group('', function (Router $router) use ($config, $app) {
     $router->get('/', [HomeController::class, 'index']);
     $router->get('/home', [HomeController::class, 'index']);
-
+    
     if (DatabaseFactory::isEnabled($config)) {
 
         // Démo skeleton
@@ -83,6 +84,8 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->get('/produits/@id:[0-9]+/supprimer', [ProduitController::class, 'supprimerForm']);
             $router->post('/produits/@id:[0-9]+/supprimer', [ProduitController::class, 'supprimer']);
             $router->post('/produits/@id:[0-9]+/restaurer', [ProduitController::class, 'restaurer']);
+
+            $router->get('/password', [PasswordController::class, 'index']);
         }, [AuthMiddleware::class, GestionMiddleware::class]);
 
         // Administrateur : suppression définitive

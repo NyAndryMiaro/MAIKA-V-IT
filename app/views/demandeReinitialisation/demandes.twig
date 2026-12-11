@@ -1,0 +1,39 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ titre }} — Maika V'IT{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>{{ titre }}</h1>
+
+    {% if demandes is empty %}
+        <p>Aucune demande de réinitialisation pour le moment.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Utilisateur</th>
+                    <th>Date</th>
+                    <th>État</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for demande in demandes %}
+                    <tr>
+                        <td>{{ demande.id }}</td>
+                        <td>{{ demande.idUser }}</td>
+                        <td>{{ demande.daty }}</td>
+                        <td>{{ demande.etat_libelle ?? demande.idEtat }}</td>
+                        <td>
+                            <a href="{{ base_url }}password/valider/{{ demande.id }}">Valider</a>
+                            <a href="{{ base_url }}password/refuser/{{ demande.id }}">Refuser</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>
+{% endblock %}
