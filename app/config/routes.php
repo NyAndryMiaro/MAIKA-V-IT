@@ -49,10 +49,17 @@ $router->group('', function (Router $router) use ($config, $app) {
         $router->get('/inscription', [InscriptionController::class, 'formulaire']);
         $router->post('/inscription', [InscriptionController::class, 'inscrire']);
 
-        // Commandes : connexion requise
-        $router->group('/commande', function (Router $router) {
-            $router->get('/creerForm', [CommandeController::class, 'creerCommande']);
-            $router->post('/create', [CommandeController::class, 'creer']);
+        // Commandes : connexion requise (les droits fins sont vérifiés dans le controller)
+        $router->group('', function (Router $router) {
+            $router->get('/commande/creerForm', [CommandeController::class, 'creerCommande']);
+            $router->post('/commande/create', [CommandeController::class, 'creer']);
+
+            $router->get('/commandes', [CommandeController::class, 'liste']);
+            $router->get('/commandes/', [CommandeController::class, 'liste']);
+            $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'detail']);
+            $router->get('/commandes/@id:[0-9]+/modifier', [CommandeController::class, 'modifierForm']);
+            $router->post('/commandes/@id:[0-9]+/modifier', [CommandeController::class, 'modifier']);
+            $router->post('/commandes/@id:[0-9]+/statut', [CommandeController::class, 'changerStatut']);
         }, [AuthMiddleware::class]);
 
 $roleClients = new RoleMiddleware(

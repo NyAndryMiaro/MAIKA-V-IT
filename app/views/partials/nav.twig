@@ -9,9 +9,9 @@
     {% else %}
         {% if auth.role == 'Utilisateur' %}
             <a href="{{ base_url }}commande/creerForm">Nouvelle commande</a>
-        {% elseif auth.role == 'Gestionnaire' %}
-            <a href="{{ base_url }}clients">Clients</a>
-        {% elseif auth.role == 'Administrateur' %}
+            <a href="{{ base_url }}commandes">Mes commandes</a>
+        {% elseif auth.role == 'Gestionnaire' or auth.role == 'Administrateur' %}
+            <a href="{{ base_url }}commandes">Commandes</a>
             <a href="{{ base_url }}clients">Clients</a>
         {% endif %}
 

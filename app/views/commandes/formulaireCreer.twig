@@ -1,30 +1,32 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Nouvelle commande{% endblock %}
+{% block title %}{{ titre }}{% endblock %}
 
 {% block body %}
-<div class="card">
-    <h1>Nouvelle commande</h1>
+<div class="auth-card">
+    <span class="eyebrow-badge">COMMANDES</span>
+    <h1 class="auth-title">{{ titre }}</h1>
 
-<p class="erreur">{{ error }}</p>
+    {% if error %}<p class="alert-error">{{ error }}</p>{% endif %}
 
-    <form action="/commande/create" method="post" id="form-commande">
+    <form action="{{ action }}" method="post" id="form-commande" class="auth-form"
+          data-init="{{ lignes_init|json_encode }}">
 
         <fieldset>
             <legend>Client (facultatif)</legend>
-            <p>
-                <label for="clientNom">Nom</label>
-                <input type="text" name="client[nom]" id="clientNom">
-            </p>
-            <p>
-                <label for="clientEmail">Email</label>
-                <input type="email" name="client[email]" id="clientEmail">
-            </p>
+            <div class="field-group">
+                <label class="field-label" for="clientNom">Nom</label>
+                <input class="field-input" type="text" name="client[nom]" id="clientNom" value="{{ client.nom|default('') }}">
+            </div>
+            <div class="field-group">
+                <label class="field-label" for="clientEmail">Email</label>
+                <input class="field-input" type="email" name="client[email]" id="clientEmail" value="{{ client.email|default('') }}">
+            </div>
         </fieldset>
 
         <h2>Lignes de commande</h2>
 
-        <table border="1" cellpadding="6">
+        <table>
             <thead>
                 <tr>
                     <th>Produit</th>
@@ -45,16 +47,18 @@
 
         <p><button type="button" id="btn-ajouter">+ Ajouter une ligne</button></p>
 
-        <p>
-            <button type="submit">Enregistrer la commande</button>
-            <a href="/visiteur/product/liste">Annuler</a>
-        </p>
+        <button class="submit-btn" type="submit">Enregistrer la commande</button>
     </form>
+
+    <hr class="card-divider">
+    <p class="card-footer-text">
+        <a class="card-footer-link" href="{{ base_url }}commandes">Annuler</a>
+    </p>
 
     <template id="modele-ligne">
         <tr class="ligne">
             <td>
-                <select name="lignes[__INDEX__][idProduct]" class="select-produit" required>
+                <select class="field-input select-produit" name="lignes[__INDEX__][idProduct]" required>
                     <option value="">-- Choisir un produit --</option>
                     {% for product in products %}
                         <option value="{{ product.id }}" data-prix="{{ product.prix }}">{{ product.nom }}</option>
@@ -62,8 +66,8 @@
                 </select>
             </td>
             <td>
-                <input type="number" name="lignes[__INDEX__][quantite]"
-                       class="input-quantite" min="0.01" step="any" value="1" required>
+                <input class="field-input input-quantite" type="number" name="lignes[__INDEX__][quantite]"
+                       min="0.01" step="any" value="1" required>
             </td>
             <td class="prix-unitaire">0,00</td>
             <td class="sous-total">0,00</td>
@@ -73,6 +77,7 @@
 
     <script nonce="{{ csp_nonce }}">
         (function () {
+            const form = document.getElementById('form-commande');
             const tbody = document.getElementById('lignes');
             const modele = document.getElementById('modele-ligne');
             const totalEl = document.getElementById('total');
@@ -99,12 +104,15 @@
                 totalEl.textContent = format(total);
             }
 
-            function ajouterLigne() {
+            function ajouterLigne(idProduct, quantite) {
                 tbody.insertAdjacentHTML('beforeend', modele.innerHTML.replaceAll('__INDEX__', index++));
+                const ligne = tbody.lastElementChild;
+                if (idProduct) { ligne.querySelector('.select-produit').value = String(idProduct); }
+                if (quantite) { ligne.querySelector('.input-quantite').value = quantite; }
                 recalculer();
             }
 
-            document.getElementById('btn-ajouter').addEventListener('click', ajouterLigne);
+            document.getElementById('btn-ajouter').addEventListener('click', () => ajouterLigne());
             tbody.addEventListener('input', recalculer);
             tbody.addEventListener('change', recalculer);
 
@@ -115,9 +123,16 @@
                 }
             });
 
-            ajouterLigne();
+            // Lignes déjà saisies (modification ou formulaire renvoyé avec erreur)
+            let init = [];
+            try { init = JSON.parse(form.dataset.init || '[]'); } catch (err) { init = []; }
+            if (init.length > 0) {
+                init.forEach((l) => ajouterLigne(l.idProduct, l.quantite));
+            } else {
+                ajouterLigne();
+            }
 
-            document.getElementById('form-commande').addEventListener('submit', (e) => {
+            form.addEventListener('submit', (e) => {
                 if (tbody.querySelectorAll('.ligne').length === 0) {
                     e.preventDefault();
                     alert('Ajoute au moins une ligne de produit.');

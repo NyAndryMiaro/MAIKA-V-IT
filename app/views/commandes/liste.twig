@@ -1,0 +1,60 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Commandes{% endblock %}
+
+{% block body %}
+<div class="auth-card">
+    <span class="eyebrow-badge">COMMANDES</span>
+    <h1 class="auth-title">{{ gestion ? 'Toutes les commandes' : 'Mes commandes' }} ({{ total }})</h1>
+    <p><a href="{{ base_url }}commande/creerForm">+ Nouvelle commande</a></p>
+
+    {% set currentPage = page|default(1) %}
+
+    {% if commandes is empty %}
+        <p>Aucune commande pour le moment. Cliquez sur « Nouvelle commande » pour en créer une.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>N°</th>
+                    <th>Date</th>
+                    <th>Client</th>
+                    {% if gestion %}<th>Créée par</th>{% endif %}
+                    <th>Statut</th>
+                    <th>Total</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in commandes %}
+                    <tr>
+                        <td>{{ c.id }}</td>
+                        <td>{{ c.date }}</td>
+                        <td>{{ c.client_nom|default('—') }}</td>
+                        {% if gestion %}<td>{{ c.user_nom|default('—') }}</td>{% endif %}
+                        <td>{{ statuts[c.statut] }}</td>
+                        <td>{{ c.total|number_format(2, ',', ' ') }}</td>
+                        <td><a href="{{ base_url }}commandes/{{ c.id }}">Détail</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <p>
+        {% if currentPage > 1 %}
+            <a href="{{ base_url }}commandes?page={{ currentPage - 1 }}">Précédent</a>
+        {% else %}
+            <span class="muted">Précédent</span>
+        {% endif %}
+
+        · Page {{ currentPage }} ·
+
+        {% if hasNext %}
+            <a href="{{ base_url }}commandes?page={{ currentPage + 1 }}">Suivant</a>
+        {% else %}
+            <span class="muted">Suivant</span>
+        {% endif %}
+    </p>
+</div>
+{% endblock %}
