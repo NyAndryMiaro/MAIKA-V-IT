@@ -22,6 +22,12 @@ class ProduitController
     /** @var Session */
     private $session;
 
+    /** @var bool|null */
+    private $hasDeletedAt = null;
+
+    /** @var bool|null */
+    private $hasStock = null;
+
     /**
      * @param Engine<object> $app
      */
@@ -47,10 +53,17 @@ class ProduitController
         }
 
         try {
-            $this->executer(
-                'INSERT INTO Product (nom, idCategorie, prix, stock) VALUES (?, ?, ?, ?)',
-                [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix'], (int) $saisie['stock']]
-            );
+            if ($this->stockDisponible()) {
+                $this->executer(
+                    'INSERT INTO Product (nom, idCategorie, prix, stock) VALUES (?, ?, ?, ?)',
+                    [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix'], (int) $saisie['stock']]
+                );
+            } else {
+                $this->executer(
+                    'INSERT INTO Product (nom, idCategorie, prix) VALUES (?, ?, ?)',
+                    [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix']]
+                );
+            }
         } catch (\Throwable $e) {
             $this->formulaire('Nouveau produit', '/produits/creer', $saisie,
                 ['general' => 'Erreur lors de l\'enregistrement du produit.'], 500);
@@ -73,7 +86,7 @@ class ProduitController
             'nom'         => (string) $produit['nom'],
             'idCategorie' => (string) $produit['idCategorie'],
             'prix'        => (string) $produit['prix'],
-            'stock'       => (string) $produit['stock'],
+            'stock'       => (string) ($produit['stock'] ?? '0'),
         ], []);
     }
 
@@ -93,10 +106,17 @@ class ProduitController
         }
 
         try {
-            $this->executer(
-                'UPDATE Product SET nom = ?, idCategorie = ?, prix = ?, stock = ? WHERE id = ?',
-                [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix'], (int) $saisie['stock'], (int) $id]
-            );
+            if ($this->stockDisponible()) {
+                $this->executer(
+                    'UPDATE Product SET nom = ?, idCategorie = ?, prix = ?, stock = ? WHERE id = ?',
+                    [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix'], (int) $saisie['stock'], (int) $id]
+                );
+            } else {
+                $this->executer(
+                    'UPDATE Product SET nom = ?, idCategorie = ?, prix = ? WHERE id = ?',
+                    [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix'], (int) $id]
+                );
+            }
         } catch (\Throwable $e) {
             $this->formulaire('Modifier le produit', $action, $saisie,
                 ['general' => 'Erreur lors de la modification du produit.'], 500);
@@ -134,25 +154,42 @@ class ProduitController
             return;
         }
 
-        $this->executer('UPDATE Product SET deleted_at = ? WHERE id = ?', [date('Y-m-d H:i:s'), (int) $id]);
+        if ($this->produitSoftDeleteDisponible()) {
+            $this->executer('UPDATE Product SET deleted_at = ? WHERE id = ?', [date('Y-m-d H:i:s'), (int) $id]);
+        } else {
+            $this->executer('DELETE FROM Product WHERE id = ?', [(int) $id]);
+        }
 
-        $this->session->set('flash_success', 'Produit mis à la corbeille.');
+        $this->session->set('flash_success', $this->produitSoftDeleteDisponible()
+            ? 'Produit mis à la corbeille.'
+            : 'Produit supprimé.');
         $this->app->redirect('/visiteur/product/liste');
     }
 
     public function corbeille(): void
     {
+        $lignes = [];
+        if ($this->produitSoftDeleteDisponible()) {
+            $lignes = $this->requete(
+                'SELECT id, nom AS libelle, deleted_at FROM Product WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
+            );
+        }
+
         $this->app->render('commun/corbeille', [
             'titre'  => 'Corbeille des produits',
             'chemin' => 'produits',
-            'lignes' => $this->requete(
-                'SELECT id, nom AS libelle, deleted_at FROM Product WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
-            ),
+            'lignes' => $lignes,
         ]);
     }
 
     public function restaurer($id): void
     {
+        if (!$this->produitSoftDeleteDisponible()) {
+            $this->session->set('flash_error', 'La corbeille est indisponible sur cette base de données.');
+            $this->app->redirect('/visiteur/product/liste');
+            return;
+        }
+
         if ($this->trouver($id, true) === null) {
             $this->session->set('flash_error', 'Ce produit n\'est pas dans la corbeille.');
             $this->app->redirect('/produits/corbeille');
@@ -212,10 +249,14 @@ class ProduitController
             return null;
         }
 
-        return $this->ligne(
-            'SELECT * FROM Product WHERE id = ? AND deleted_at IS ' . ($supprime ? 'NOT NULL' : 'NULL'),
-            [(int) $id]
-        );
+        $sql = 'SELECT * FROM Product WHERE id = ?';
+        if ($this->produitSoftDeleteDisponible()) {
+            $sql .= ' AND deleted_at IS ' . ($supprime ? 'NOT NULL' : 'NULL');
+        } elseif ($supprime) {
+            return null;
+        }
+
+        return $this->ligne($sql, [(int) $id]);
     }
 
     private function introuvable(): void
@@ -287,5 +328,37 @@ class ProduitController
             'retour'  => 'produits/corbeille',
             'error'   => $erreur,
         ]);
+    }
+
+    private function produitSoftDeleteDisponible(): bool
+    {
+        if ($this->hasDeletedAt !== null) {
+            return $this->hasDeletedAt;
+        }
+
+        try {
+            $this->ligne('SELECT deleted_at FROM Product LIMIT 1');
+            $this->hasDeletedAt = true;
+        } catch (\Throwable $e) {
+            $this->hasDeletedAt = false;
+        }
+
+        return $this->hasDeletedAt;
+    }
+
+    private function stockDisponible(): bool
+    {
+        if ($this->hasStock !== null) {
+            return $this->hasStock;
+        }
+
+        try {
+            $this->ligne('SELECT stock FROM Product LIMIT 1');
+            $this->hasStock = true;
+        } catch (\Throwable $e) {
+            $this->hasStock = false;
+        }
+
+        return $this->hasStock;
     }
 }

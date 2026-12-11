@@ -10,21 +10,18 @@ use App\Controller\PostController;
 use App\Controller\ProduitController;
 use App\Controller\ProfilController;
 use App\Controller\VisiteurController;
+use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthMiddleware;
-use App\Middleware\RoleMiddleware;
+use App\Middleware\GestionMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
-use flight\Session;
 
 $router->group('', function (Router $router) use ($config, $app) {
     $router->get('/', [HomeController::class, 'index']);
     $router->get('/home', [HomeController::class, 'index']);
 
     if (DatabaseFactory::isEnabled($config)) {
-        $session = $app->make(Session::class);
-        $gestion = new RoleMiddleware($app, $session, ['Gestionnaire', 'Administrateur']);
-        $admin   = new RoleMiddleware($app, $session, ['Administrateur']);
 
         // Démo skeleton
         $router->get('/posts', [PostController::class, 'index']);
@@ -86,7 +83,7 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->get('/produits/@id:[0-9]+/supprimer', [ProduitController::class, 'supprimerForm']);
             $router->post('/produits/@id:[0-9]+/supprimer', [ProduitController::class, 'supprimer']);
             $router->post('/produits/@id:[0-9]+/restaurer', [ProduitController::class, 'restaurer']);
-        }, [AuthMiddleware::class, $gestion]);
+        }, [AuthMiddleware::class, GestionMiddleware::class]);
 
         // Administrateur : suppression définitive
         $router->group('', function (Router $router) {
@@ -94,6 +91,6 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->post('/clients/@id:[0-9]+/supprimer-definitivement', [ClientController::class, 'supprimerDef']);
             $router->get('/produits/@id:[0-9]+/supprimer-definitivement', [ProduitController::class, 'supprimerDefForm']);
             $router->post('/produits/@id:[0-9]+/supprimer-definitivement', [ProduitController::class, 'supprimerDef']);
-        }, [AuthMiddleware::class, $admin]);
+        }, [AuthMiddleware::class, AdminMiddleware::class]);
     }
 }, [SecurityHeadersMiddleware::class]);

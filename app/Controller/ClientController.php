@@ -26,6 +26,9 @@ class ClientController
     /** @var Session */
     private $session;
 
+    /** @var bool|null */
+    private $hasDeletedAt = null;
+
     /**
      * @param Engine<object> $app
      */
@@ -42,8 +45,11 @@ class ClientController
     {
         $p = ListeParams::lire($this->app->request()->query, self::COLONNES, 'nom');
 
-        $where  = 'WHERE deleted_at IS NULL';
+        $where  = 'WHERE 1=1';
         $params = [];
+        if ($this->clientSoftDeleteDisponible()) {
+            $where .= ' AND deleted_at IS NULL';
+        }
         if ($p['q'] !== '') {
             $where   .= ' AND (nom LIKE ? OR email LIKE ?)';
             $params[] = '%' . $p['q'] . '%';
@@ -73,13 +79,18 @@ class ClientController
 
     public function corbeille(): void
     {
+        $lignes = [];
+        if ($this->clientSoftDeleteDisponible()) {
+            $lignes = $this->requete(
+                'SELECT id, nom || \' (\' || email || \')\' AS libelle, deleted_at
+                 FROM Customer WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
+            );
+        }
+
         $this->app->render('commun/corbeille', [
             'titre'  => 'Corbeille des clients',
             'chemin' => 'clients',
-            'lignes' => $this->requete(
-                'SELECT id, nom || \' (\' || email || \')\' AS libelle, deleted_at
-                 FROM Customer WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
-            ),
+            'lignes' => $lignes,
         ]);
     }
 
@@ -195,14 +206,26 @@ class ClientController
             return;
         }
 
-        $this->executer('UPDATE Customer SET deleted_at = ? WHERE id = ?', [date('Y-m-d H:i:s'), (int) $id]);
+        if ($this->clientSoftDeleteDisponible()) {
+            $this->executer('UPDATE Customer SET deleted_at = ? WHERE id = ?', [date('Y-m-d H:i:s'), (int) $id]);
+        } else {
+            $this->executer('DELETE FROM Customer WHERE id = ?', [(int) $id]);
+        }
 
-        $this->session->set('flash_success', 'Client mis à la corbeille.');
+        $this->session->set('flash_success', $this->clientSoftDeleteDisponible()
+            ? 'Client mis à la corbeille.'
+            : 'Client supprimé.');
         $this->app->redirect('/clients');
     }
 
     public function restaurer($id): void
     {
+        if (!$this->clientSoftDeleteDisponible()) {
+            $this->session->set('flash_error', 'La corbeille est indisponible sur cette base de données.');
+            $this->app->redirect('/clients');
+            return;
+        }
+
         if ($this->trouver($id, true) === null) {
             $this->session->set('flash_error', 'Ce client n\'est pas dans la corbeille.');
             $this->app->redirect('/clients/corbeille');
@@ -262,10 +285,14 @@ class ClientController
             return null;
         }
 
-        return $this->ligne(
-            'SELECT * FROM Customer WHERE id = ? AND deleted_at IS ' . ($supprime ? 'NOT NULL' : 'NULL'),
-            [(int) $id]
-        );
+        $sql = 'SELECT * FROM Customer WHERE id = ?';
+        if ($this->clientSoftDeleteDisponible()) {
+            $sql .= ' AND deleted_at IS ' . ($supprime ? 'NOT NULL' : 'NULL');
+        } elseif ($supprime) {
+            return null;
+        }
+
+        return $this->ligne($sql, [(int) $id]);
     }
 
     private function introuvable(): void
@@ -334,5 +361,21 @@ class ClientController
             'retour'  => 'clients/corbeille',
             'error'   => $erreur,
         ]);
+    }
+
+    private function clientSoftDeleteDisponible(): bool
+    {
+        if ($this->hasDeletedAt !== null) {
+            return $this->hasDeletedAt;
+        }
+
+        try {
+            $this->ligne('SELECT deleted_at FROM Customer LIMIT 1');
+            $this->hasDeletedAt = true;
+        } catch (\Throwable $e) {
+            $this->hasDeletedAt = false;
+        }
+
+        return $this->hasDeletedAt;
     }
 }

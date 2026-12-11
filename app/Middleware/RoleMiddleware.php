@@ -45,7 +45,7 @@ class RoleMiddleware
             $this->app->render('erreur/404', [
                 'error' => 'Accès refusé : vous n\'avez pas les droits nécessaires pour cette page.',
             ]);
-            $this->app->stop(403);
+            $this->app->stop();
         }
     }
 }

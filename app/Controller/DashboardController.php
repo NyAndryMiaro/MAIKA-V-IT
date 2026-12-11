@@ -20,6 +20,9 @@ class DashboardController
     /** @var SimplePdo */
     private $db;
 
+    /** @var bool|null */
+    private $hasCommandeStatut = null;
+
     /**
      * @param Engine<object> $app
      */
@@ -40,23 +43,35 @@ class DashboardController
         $debut      = date('Y-m-d', strtotime('-' . ($jours - 1) . ' days'));
 
         $duJour  = (int) ($this->ligne('SELECT COUNT(*) AS n FROM Commande c WHERE date(c.date) = ?', [$aujourdhui])['n'] ?? 0);
-        $ca      = $this->ligne(
-            "SELECT COALESCE(SUM(c.total), 0) AS somme, COUNT(*) AS n FROM Commande c
-             WHERE c.statut IN ('validated', 'delivered') AND date(c.date) BETWEEN ? AND ?",
-            [$debut, $aujourdhui]
-        );
-        $attente = (int) ($this->ligne(
-            "SELECT COUNT(*) AS n FROM Commande c
-             WHERE c.statut IN ('draft', 'validated') AND date(c.date) BETWEEN ? AND ?",
-            [$debut, $aujourdhui]
-        )['n'] ?? 0);
+        if ($this->commandeStatutDisponible()) {
+            $ca = $this->ligne(
+                "SELECT COALESCE(SUM(c.total), 0) AS somme, COUNT(*) AS n FROM Commande c
+                 WHERE c.statut IN ('validated', 'delivered') AND date(c.date) BETWEEN ? AND ?",
+                [$debut, $aujourdhui]
+            );
+            $attente = (int) ($this->ligne(
+                "SELECT COUNT(*) AS n FROM Commande c
+                 WHERE c.statut IN ('draft', 'validated') AND date(c.date) BETWEEN ? AND ?",
+                [$debut, $aujourdhui]
+            )['n'] ?? 0);
 
-        $serie = $this->requete(
-            "SELECT date(c.date) AS jour, SUM(c.total) AS ca FROM Commande c
-             WHERE c.statut IN ('validated', 'delivered') AND date(c.date) BETWEEN ? AND ?
-             GROUP BY date(c.date)",
-            [$debut, $aujourdhui]
-        );
+            $serie = $this->requete(
+                "SELECT date(c.date) AS jour, SUM(c.total) AS ca FROM Commande c
+                 WHERE c.statut IN ('validated', 'delivered') AND date(c.date) BETWEEN ? AND ?
+                 GROUP BY date(c.date)",
+                [$debut, $aujourdhui]
+            );
+        } else {
+            $ca = $this->ligne(
+                'SELECT COALESCE(SUM(c.total), 0) AS somme, COUNT(*) AS n FROM Commande c WHERE date(c.date) BETWEEN ? AND ?',
+                [$debut, $aujourdhui]
+            );
+            $attente = 0;
+            $serie = $this->requete(
+                'SELECT date(c.date) AS jour, SUM(c.total) AS ca FROM Commande c WHERE date(c.date) BETWEEN ? AND ? GROUP BY date(c.date)',
+                [$debut, $aujourdhui]
+            );
+        }
 
         $this->app->render('dashboard/index', [
             'periodes'   => self::PERIODES,
@@ -87,7 +102,8 @@ class DashboardController
         $l = 50; $r = 15; $t = 15; $b = 30; $w = 640; $h = 220;
         $valeurs = [];
         for ($i = 0; $i < $jours; $i++) {
-            $jour = date('Y-m-d', strtotime($debut . ' +' . $i . ' days'));
+            $timestamp = strtotime($debut . ' +' . $i . ' days');
+            $jour = date('Y-m-d', $timestamp === false ? time() : $timestamp);
             $valeurs[] = ['jour' => $jour, 'ca' => $parJour[$jour] ?? 0.0];
         }
 
@@ -110,5 +126,21 @@ class DashboardController
             'points'   => $points,
             'polyline' => implode(' ', array_map(static fn ($p) => $p['x'] . ',' . $p['y'], $points)),
         ];
+    }
+
+    private function commandeStatutDisponible(): bool
+    {
+        if ($this->hasCommandeStatut !== null) {
+            return $this->hasCommandeStatut;
+        }
+
+        try {
+            $this->ligne('SELECT statut FROM Commande LIMIT 1');
+            $this->hasCommandeStatut = true;
+        } catch (\Throwable $e) {
+            $this->hasCommandeStatut = false;
+        }
+
+        return $this->hasCommandeStatut;
     }
 }
