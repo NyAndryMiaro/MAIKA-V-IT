@@ -15,7 +15,14 @@ class CommandeControllerV1
 
     public static function lire(int $id): void
     {
-        // TODO : trouver la commande, répondre 200 avec l'objet
-        //        ou 404 si elle n'existe pas (voir partie 3)
+        $commande = CommandeModel::trouver($id);
+    
+        if (!$commande) {
+            Flight::jsonHalt(['erreur' => 'Commande introuvable'], 404);
+            return;
+        }
+    
+        Flight::json($commande, 200);
     }
-}
+
+    }
