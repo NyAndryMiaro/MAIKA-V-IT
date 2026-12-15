@@ -23,6 +23,7 @@ require $projectRoot . $ds . 'vendor' . $ds . 'autoload.php';
 
 use App\Utils\Config;
 use App\Utils\Env;
+use App\api\Reponse;
 
 // Layer 1: .env / real environment (secrets + deploy overrides)
 Env::load($projectRoot . $ds . '.env');
@@ -85,4 +86,18 @@ require __DIR__ . $ds . 'services.php';
 $router = $app->router();
 require __DIR__ . $ds . 'routes.php';
 require __DIR__ . $ds . '..' . $ds . 'api' . $ds . 'routes.php';
+
+// 404 : JSON sous /api, page HTML ailleurs
+$app->map('notFound', function () use ($app) {
+    $path = (string) parse_url($app->request()->url, PHP_URL_PATH);
+
+    if ($path === '/api' || str_starts_with($path, '/api/')) {
+        Reponse::erreur('Route introuvable', 404);
+        return;
+    }
+
+    $app->response()->status(404);
+    $app->render('erreur/404', ['error' => 'Page introuvable.']);
+});
+
 $app->start();
