@@ -6,6 +6,10 @@
         <a href="{{ base_url }}login">Connexion</a>
         <a href="{{ base_url }}inscription">Inscription</a>
     {% else %}
+        {% if auth.role == 'Administrateur' %}
+            <a href="{{ base_url }}admin/journal">Journal d’audit</a>
+            <a href="{{ base_url }}admin/utilisateurs">Rôles utilisateurs</a>
+        {% endif %}
         {% if auth.role == 'Utilisateur' %}
             <a href="{{ base_url }}commande/creerForm">Nouvelle commande</a>
             <a href="{{ base_url }}commandes">Mes commandes</a>

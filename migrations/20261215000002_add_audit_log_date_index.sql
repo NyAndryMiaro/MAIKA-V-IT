@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS idx_audit_log_date ON AuditLog(occurred_at);

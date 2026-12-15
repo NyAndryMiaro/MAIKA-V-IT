@@ -20,6 +20,7 @@
                     <td>{{ l.deleted_at }}</td>
                     <td class="actions">
                         <form class="inline-form" action="{{ base_url }}{{ chemin }}/{{ l.id }}/restaurer" method="post">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             <button class="btn-secondaire" type="submit">Restaurer</button>
                         </form>
                         {% if auth.role == 'Administrateur' %}

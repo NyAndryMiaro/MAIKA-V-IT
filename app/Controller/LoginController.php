@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\User;
+use App\Utils\AuditLogService;
 use App\Utils\Csrf;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -21,14 +22,18 @@ class LoginController
     /** @var Session */
     private $session;
 
+    /** @var AuditLogService */
+    private $auditLog;
+
     /**
     * @param Engine $app
      */
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(Engine $app, SimplePdo $db, Session $session, AuditLogService $auditLog)
     {
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
+        $this->auditLog = $auditLog;
     }
 
     public function index(): void
@@ -68,6 +73,13 @@ class LoginController
             : null;
 
         if ($user === null || !password_verify($mdp, (string) $user->motdepasse)) {
+            $this->auditLog->record(
+                'login_failed',
+                null,
+                $user !== null ? (int) $user->id : null,
+                $user !== null ? 'User' : null,
+                $user !== null ? (int) $user->id : null
+            );
             $this->app->response()->status(401);
             $this->app->render('authentification/login-inscription', [
                 'login_error' => $email === '' || $mdp === ''
@@ -80,6 +92,7 @@ class LoginController
         }
 
         if ($user->email_verified_at === null || $user->email_verified_at === '') {
+            $this->auditLog->record('login_failed', null, (int) $user->id, 'User', (int) $user->id);
             $this->app->response()->status(403);
             $this->app->render('authentification/login-inscription', [
                 'login_error' => 'Veuillez vérifier votre adresse e-mail avant de vous connecter.',

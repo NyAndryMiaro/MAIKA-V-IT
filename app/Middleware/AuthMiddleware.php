@@ -44,6 +44,12 @@ class AuthMiddleware
                 [(int) $userId]
             );
             if ($verifiedAt !== null && $verifiedAt !== false && $verifiedAt !== '') {
+                $role = $this->db->fetchField(
+                    'SELECT r.nom FROM RoleUser ru JOIN Role r ON r.id = ru.idRole
+                     WHERE ru.idUser = ? ORDER BY r.id DESC LIMIT 1',
+                    [(int) $userId]
+                );
+                $this->session->set('user_role', is_string($role) && $role !== '' ? $role : null);
                 return;
             }
 

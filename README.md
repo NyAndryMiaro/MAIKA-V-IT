@@ -164,6 +164,10 @@ Après l’inscription, l’utilisateur doit confirmer son adresse avant de se c
 
 Configurez `APP_URL` avec l’origine publique du site (par exemple `https://exemple.fr`, sans chemin), `FLIGHT_BASE_URL` avec le sous-chemin éventuel, puis `MAIL_FROM` avec une adresse d’expédition valide. L’hébergement PHP doit autoriser `mail()` et disposer d’un MTA configuré. Après mise à jour, appliquez `php runway migrate`.
 
+### Journal des actions sensibles
+
+Les échecs de connexion, suppressions/restaurations de clients et produits, ainsi que les attributions/changements de rôle sont journalisés dans `AuditLog`. La consultation et la gestion des rôles sont réservées aux administrateurs (`/admin/journal`, `/admin/utilisateurs`). Le journal est filtrable par action, utilisateur et date, et paginé côté serveur. Les détails sont limités à des codes d’action, identifiants et noms de rôle autorisés — aucun mot de passe, e-mail tenté, jeton ou cookie n’est enregistré. Appliquez les migrations avec `php runway migrate`.
+
 ### Useful commands
 
 | Command | Purpose |

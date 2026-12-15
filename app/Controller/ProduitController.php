@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Requetes;
+use App\Utils\AuditLogService;
+use App\Utils\Csrf;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -13,7 +15,7 @@ class ProduitController
 {
     use Requetes;
 
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var SimplePdo */
@@ -22,6 +24,9 @@ class ProduitController
     /** @var Session */
     private $session;
 
+    /** @var AuditLogService */
+    private $auditLog;
+
     /** @var bool|null */
     private $hasDeletedAt = null;
 
@@ -29,13 +34,14 @@ class ProduitController
     private $hasStock = null;
 
     /**
-     * @param Engine<object> $app
+    * @param Engine $app
      */
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(Engine $app, SimplePdo $db, Session $session, AuditLogService $auditLog)
     {
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
+        $this->auditLog = $auditLog;
     }
 
     public function creerForm(): void
@@ -74,6 +80,7 @@ class ProduitController
         $this->app->redirect('/visiteur/product/liste');
     }
 
+    /** @param mixed $id */
     public function modifierForm($id): void
     {
         $produit = $this->trouver($id);
@@ -90,6 +97,7 @@ class ProduitController
         ], []);
     }
 
+    /** @param mixed $id */
     public function modifier($id): void
     {
         if ($this->trouver($id) === null) {
@@ -129,6 +137,7 @@ class ProduitController
 
     // ---------- Suppression logique / corbeille ----------
 
+    /** @param mixed $id */
     public function supprimerForm($id): void
     {
         $produit = $this->trouver($id);
@@ -147,20 +156,44 @@ class ProduitController
         ]);
     }
 
+    /** @param mixed $id */
     public function supprimer($id): void
     {
+        if (!$this->verifierCsrf()) {
+            return;
+        }
         if ($this->trouver($id) === null) {
             $this->introuvable();
             return;
         }
 
-        if ($this->produitSoftDeleteDisponible()) {
-            $this->executer('UPDATE Product SET deleted_at = ? WHERE id = ?', [date('Y-m-d H:i:s'), (int) $id]);
-        } else {
-            $this->executer('DELETE FROM Product WHERE id = ?', [(int) $id]);
+        $softDelete = $this->produitSoftDeleteDisponible();
+        $this->db->beginTransaction();
+        try {
+            if ($softDelete) {
+                $this->executer('UPDATE Product SET deleted_at = ? WHERE id = ?', [date('Y-m-d H:i:s'), (int) $id]);
+            } else {
+                $this->executer('DELETE FROM Product WHERE id = ?', [(int) $id]);
+            }
+            $this->auditLog->record(
+                $softDelete ? 'product_soft_deleted' : 'product_hard_deleted',
+                (int) $this->session->get('user_id'),
+                null,
+                'Product',
+                (int) $id,
+                ['deletion_mode' => $softDelete ? 'soft' : 'hard']
+            );
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->session->set('flash_error', 'La suppression du produit a échoué.');
+            $this->app->redirect('/visiteur/product/liste');
+            return;
         }
 
-        $this->session->set('flash_success', $this->produitSoftDeleteDisponible()
+        $this->session->set('flash_success', $softDelete
             ? 'Produit mis à la corbeille.'
             : 'Produit supprimé.');
         $this->app->redirect('/visiteur/product/liste');
@@ -182,8 +215,12 @@ class ProduitController
         ]);
     }
 
+    /** @param mixed $id */
     public function restaurer($id): void
     {
+        if (!$this->verifierCsrf()) {
+            return;
+        }
         if (!$this->produitSoftDeleteDisponible()) {
             $this->session->set('flash_error', 'La corbeille est indisponible sur cette base de données.');
             $this->app->redirect('/visiteur/product/liste');
@@ -196,7 +233,19 @@ class ProduitController
             return;
         }
 
-        $this->executer('UPDATE Product SET deleted_at = NULL WHERE id = ?', [(int) $id]);
+        $this->db->beginTransaction();
+        try {
+            $this->executer('UPDATE Product SET deleted_at = NULL WHERE id = ?', [(int) $id]);
+            $this->auditLog->record('product_restored', (int) $this->session->get('user_id'), null, 'Product', (int) $id);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->session->set('flash_error', 'La restauration du produit a échoué.');
+            $this->app->redirect('/produits/corbeille');
+            return;
+        }
 
         $this->session->set('flash_success', 'Produit restauré.');
         $this->app->redirect('/visiteur/product/liste');
@@ -204,6 +253,7 @@ class ProduitController
 
     // ---------- Suppression définitive (administrateur) ----------
 
+    /** @param mixed $id */
     public function supprimerDefForm($id): void
     {
         $produit = $this->trouver($id, true);
@@ -215,8 +265,12 @@ class ProduitController
         $this->afficherDefinitif($produit, null);
     }
 
+    /** @param mixed $id */
     public function supprimerDef($id): void
     {
+        if (!$this->verifierCsrf()) {
+            return;
+        }
         $produit = $this->trouver($id, true);
         if ($produit === null) {
             $this->introuvable();
@@ -231,7 +285,19 @@ class ProduitController
             return;
         }
 
-        $this->executer('DELETE FROM Product WHERE id = ?', [(int) $id]);
+        $this->db->beginTransaction();
+        try {
+            $this->executer('DELETE FROM Product WHERE id = ?', [(int) $id]);
+            $this->auditLog->record('product_hard_deleted', (int) $this->session->get('user_id'), null, 'Product', (int) $id);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->session->set('flash_error', 'La suppression définitive du produit a échoué.');
+            $this->app->redirect('/produits/corbeille');
+            return;
+        }
 
         $this->session->set('flash_success', 'Produit supprimé définitivement.');
         $this->app->redirect('/produits/corbeille');
@@ -263,6 +329,19 @@ class ProduitController
     {
         $this->app->response()->status(404);
         $this->app->render('erreur/404', ['error' => 'Produit introuvable.']);
+    }
+
+    private function verifierCsrf(): bool
+    {
+        $data = $this->app->request()->data;
+        if (Csrf::isValid($this->session, $data['csrf_token'] ?? null)) {
+            return true;
+        }
+
+        $this->app->response()->status(403);
+        $this->app->render('erreur/404', ['error' => 'Le formulaire a expiré. Veuillez réessayer.']);
+
+        return false;
     }
 
     /** @return array{0:array<string,string>,1:array<string,string>} */

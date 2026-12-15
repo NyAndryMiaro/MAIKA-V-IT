@@ -16,6 +16,7 @@
 
 use App\Utils\Config;
 use App\Utils\Csrf;
+use App\Utils\AuditLogService;
 use App\Utils\DatabaseFactory;
 use Dice\Dice;
 use flight\database\SimplePdo;
@@ -55,8 +56,10 @@ if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExten
 // Database (SimplePdo) — optional if driver is empty
 // ---------------------------------------------------------------------------
 $db = null;
+$auditLog = null;
 if (DatabaseFactory::isEnabled($config)) {
     $db = DatabaseFactory::create($config);
+    $auditLog = new AuditLogService($db);
     // Optional Flight::db() for ecosystem code; app layer should inject SimplePdo
     $app->map('db', function () use ($db) {
         return $db;
@@ -142,6 +145,9 @@ $substitutions = [
 if ($db instanceof SimplePdo) {
     $substitutions[SimplePdo::class] = $db;
 }
+if ($auditLog instanceof AuditLogService) {
+    $substitutions[AuditLogService::class] = $auditLog;
+}
 
 $container = $container->addRule('*', [
     'substitutions' => $substitutions,
@@ -153,6 +159,9 @@ $container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
+}
+if ($auditLog instanceof AuditLogService) {
+    $container = $container->addRule(AuditLogService::class, ['shared' => true]);
 }
 
 $app->registerContainerHandler(function ($class, $params) use ($container) {

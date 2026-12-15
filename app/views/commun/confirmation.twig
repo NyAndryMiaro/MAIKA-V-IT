@@ -12,6 +12,7 @@
     <p class="auth-subtitle">{{ message }}</p>
 
     <form class="auth-form" action="{{ base_url }}{{ action|trim('/', 'left') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button class="submit-btn" type="submit">{{ bouton }}</button>
     </form>
 

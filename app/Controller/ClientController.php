@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\ListeParams;
+use App\Utils\AuditLogService;
+use App\Utils\Csrf;
 use App\Utils\Requetes;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -17,7 +19,7 @@ class ClientController
     private const PAR_PAGE = 10;
     private const COLONNES = ['nom' => 'nom', 'email' => 'email', 'id' => 'id'];
 
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var SimplePdo */
@@ -26,17 +28,21 @@ class ClientController
     /** @var Session */
     private $session;
 
+    /** @var AuditLogService */
+    private $auditLog;
+
     /** @var bool|null */
     private $hasDeletedAt = null;
 
     /**
-     * @param Engine<object> $app
+    * @param Engine $app
      */
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(Engine $app, SimplePdo $db, Session $session, AuditLogService $auditLog)
     {
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
+        $this->auditLog = $auditLog;
     }
 
     // ---------- Liste : tri, recherche, pagination (côté serveur) ----------
@@ -96,6 +102,7 @@ class ClientController
 
     // ---------- Détail ----------
 
+    /** @param mixed $id */
     public function detail($id): void
     {
         $client = $this->trouver($id);
@@ -138,6 +145,7 @@ class ClientController
 
     // ---------- Modification ----------
 
+    /** @param mixed $id */
     public function modifierForm($id): void
     {
         $client = $this->trouver($id);
@@ -150,6 +158,7 @@ class ClientController
             ['nom' => $client['nom'], 'email' => $client['email']], []);
     }
 
+    /** @param mixed $id */
     public function modifier($id): void
     {
         $client = $this->trouver($id);
@@ -181,6 +190,7 @@ class ClientController
 
     // ---------- Suppression logique (avec confirmation) ----------
 
+    /** @param mixed $id */
     public function supprimerForm($id): void
     {
         $client = $this->trouver($id);
@@ -199,27 +209,55 @@ class ClientController
         ]);
     }
 
+    /** @param mixed $id */
     public function supprimer($id): void
     {
+        if (!$this->verifierCsrf()) {
+            return;
+        }
         if ($this->trouver($id) === null) {
             $this->introuvable();
             return;
         }
 
-        if ($this->clientSoftDeleteDisponible()) {
-            $this->executer('UPDATE Customer SET deleted_at = ? WHERE id = ?', [date('Y-m-d H:i:s'), (int) $id]);
-        } else {
-            $this->executer('DELETE FROM Customer WHERE id = ?', [(int) $id]);
+        $softDelete = $this->clientSoftDeleteDisponible();
+        $this->db->beginTransaction();
+        try {
+            if ($softDelete) {
+                $this->executer('UPDATE Customer SET deleted_at = ? WHERE id = ?', [date('Y-m-d H:i:s'), (int) $id]);
+            } else {
+                $this->executer('DELETE FROM Customer WHERE id = ?', [(int) $id]);
+            }
+            $this->auditLog->record(
+                $softDelete ? 'customer_soft_deleted' : 'customer_hard_deleted',
+                (int) $this->session->get('user_id'),
+                null,
+                'Customer',
+                (int) $id,
+                ['deletion_mode' => $softDelete ? 'soft' : 'hard']
+            );
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->session->set('flash_error', 'La suppression du client a échoué.');
+            $this->app->redirect('/clients');
+            return;
         }
 
-        $this->session->set('flash_success', $this->clientSoftDeleteDisponible()
+        $this->session->set('flash_success', $softDelete
             ? 'Client mis à la corbeille.'
             : 'Client supprimé.');
         $this->app->redirect('/clients');
     }
 
+    /** @param mixed $id */
     public function restaurer($id): void
     {
+        if (!$this->verifierCsrf()) {
+            return;
+        }
         if (!$this->clientSoftDeleteDisponible()) {
             $this->session->set('flash_error', 'La corbeille est indisponible sur cette base de données.');
             $this->app->redirect('/clients');
@@ -232,7 +270,19 @@ class ClientController
             return;
         }
 
-        $this->executer('UPDATE Customer SET deleted_at = NULL WHERE id = ?', [(int) $id]);
+        $this->db->beginTransaction();
+        try {
+            $this->executer('UPDATE Customer SET deleted_at = NULL WHERE id = ?', [(int) $id]);
+            $this->auditLog->record('customer_restored', (int) $this->session->get('user_id'), null, 'Customer', (int) $id);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->session->set('flash_error', 'La restauration du client a échoué.');
+            $this->app->redirect('/clients/corbeille');
+            return;
+        }
 
         $this->session->set('flash_success', 'Client restauré.');
         $this->app->redirect('/clients');
@@ -240,6 +290,7 @@ class ClientController
 
     // ---------- Suppression définitive (administrateur) ----------
 
+    /** @param mixed $id */
     public function supprimerDefForm($id): void
     {
         $client = $this->trouver($id, true);
@@ -251,8 +302,12 @@ class ClientController
         $this->afficherDefinitif($client, null);
     }
 
+    /** @param mixed $id */
     public function supprimerDef($id): void
     {
+        if (!$this->verifierCsrf()) {
+            return;
+        }
         $client = $this->trouver($id, true);
         if ($client === null) {
             $this->introuvable();
@@ -267,7 +322,19 @@ class ClientController
             return;
         }
 
-        $this->executer('DELETE FROM Customer WHERE id = ?', [(int) $id]);
+        $this->db->beginTransaction();
+        try {
+            $this->executer('DELETE FROM Customer WHERE id = ?', [(int) $id]);
+            $this->auditLog->record('customer_hard_deleted', (int) $this->session->get('user_id'), null, 'Customer', (int) $id);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->session->set('flash_error', 'La suppression définitive du client a échoué.');
+            $this->app->redirect('/clients/corbeille');
+            return;
+        }
 
         $this->session->set('flash_success', 'Client supprimé définitivement.');
         $this->app->redirect('/clients/corbeille');
@@ -299,6 +366,19 @@ class ClientController
     {
         $this->app->response()->status(404);
         $this->app->render('erreur/404', ['error' => 'Client introuvable.']);
+    }
+
+    private function verifierCsrf(): bool
+    {
+        $data = $this->app->request()->data;
+        if (Csrf::isValid($this->session, $data['csrf_token'] ?? null)) {
+            return true;
+        }
+
+        $this->app->response()->status(403);
+        $this->app->render('erreur/404', ['error' => 'Le formulaire a expiré. Veuillez réessayer.']);
+
+        return false;
     }
 
     /** @return array{0:string,1:string} */

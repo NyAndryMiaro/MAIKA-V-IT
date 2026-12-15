@@ -1,0 +1,42 @@
+{% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Administration', url: 'admin/journal'}, {label: 'Rôles utilisateurs'}] %}
+
+{% block title %}Rôles utilisateurs{% endblock %}
+
+{% block body %}
+<section class="auth-card">
+    <span class="eyebrow-badge">ADMINISTRATION</span>
+    <h1 class="auth-title">Gestion des rôles</h1>
+    <p>Les changements sont inscrits au journal. Le dernier administrateur ne peut pas être rétrogradé.</p>
+    <p><a href="{{ base_url }}admin/journal">Consulter le journal d’audit</a></p>
+
+    <table>
+        <thead><tr><th>Utilisateur</th><th>Rôle actuel</th><th>Nouveau rôle</th></tr></thead>
+        <tbody>
+        {% for user in users %}
+            <tr>
+                <td>{{ user.nom }} (#{{ user.id }})</td>
+                <td>{{ user.role|default('Aucun') }}</td>
+                <td>
+                    {% if auth.id == user.id %}
+                        <span class="muted">Votre propre rôle ne peut pas être modifié ici.</span>
+                    {% else %}
+                        <form class="actions" method="post" action="{{ base_url }}admin/utilisateurs/{{ user.id }}/role">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <select class="field-input" name="role" aria-label="Nouveau rôle de {{ user.nom }}">
+                                {% for role in roles %}
+                                    <option value="{{ role.nom }}" {{ user.role == role.nom ? 'selected' : '' }}>{{ role.nom }}</option>
+                                {% endfor %}
+                            </select>
+                            <button class="btn-secondaire" type="submit">Enregistrer</button>
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="3">Aucun utilisateur.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

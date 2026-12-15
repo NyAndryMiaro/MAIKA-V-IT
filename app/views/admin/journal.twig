@@ -1,0 +1,78 @@
+{% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Administration', url: 'admin/journal'}, {label: 'Journal d’audit'}] %}
+
+{% block title %}Journal d’audit{% endblock %}
+
+{% block body %}
+<section class="auth-card">
+    <span class="eyebrow-badge">ADMINISTRATION</span>
+    <h1 class="auth-title">Journal des actions sensibles</h1>
+    <p class="muted">Horodatages en UTC. Les mots de passe, e-mails tentés et jetons ne sont pas enregistrés.</p>
+
+    <form class="filtres" method="get" action="{{ base_url }}admin/journal">
+        <label class="field-label" for="filter-action">Action</label>
+        <select class="field-input" id="filter-action" name="action">
+            <option value="">Toutes</option>
+            {% for key, label in actions %}
+                <option value="{{ key }}" {{ filters.action == key ? 'selected' : '' }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <label class="field-label" for="filter-user">Utilisateur</label>
+        <select class="field-input" id="filter-user" name="user_id">
+            <option value="">Tous</option>
+            {% for user in users %}
+                <option value="{{ user.id }}" {{ filters.user_id == user.id ? 'selected' : '' }}>{{ user.nom }} (#{{ user.id }})</option>
+            {% endfor %}
+        </select>
+
+        <label class="field-label" for="filter-from">Du</label>
+        <input class="field-input" type="date" id="filter-from" name="from" value="{{ filters.from }}">
+        <label class="field-label" for="filter-to">Au</label>
+        <input class="field-input" type="date" id="filter-to" name="to" value="{{ filters.to }}">
+        <button class="btn-secondaire" type="submit">Filtrer</button>
+        <a class="btn-secondaire" href="{{ base_url }}admin/journal">Effacer</a>
+    </form>
+
+    <p>{{ total }} événement(s)</p>
+    {% if logs is empty %}
+        <p>Aucune action ne correspond aux filtres.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr><th>Date (UTC)</th><th>Action</th><th>Acteur</th><th>Utilisateur concerné</th><th>Objet</th><th>Détails autorisés</th></tr>
+            </thead>
+            <tbody>
+            {% for log in logs %}
+                <tr>
+                    <td>{{ log.occurred_at }}</td>
+                    <td>{{ actions[log.action_key]|default(log.action_key) }}</td>
+                    <td>
+                        {% if log.actor_name %}{{ log.actor_name }} (#{{ log.actor_user_id }})
+                        {% elseif log.actor_user_id %}Utilisateur #{{ log.actor_user_id }}
+                        {% else %}Système / anonyme{% endif %}
+                    </td>
+                    <td>
+                        {% if log.subject_name %}{{ log.subject_name }} (#{{ log.subject_user_id }})
+                        {% elseif log.subject_user_id %}Utilisateur #{{ log.subject_user_id }}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>{% if log.entity_type %}{{ log.entity_type }} #{{ log.entity_id }}{% else %}—{% endif %}</td>
+                    <td>{{ log.details_json|default('—') }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <p>
+        {% if page > 1 %}
+            <a href="{{ base_url }}admin/journal?{{ (filters|merge({page: page - 1}))|url_encode }}">Précédent</a>
+        {% else %}<span class="muted">Précédent</span>{% endif %}
+        · Page {{ page }} ·
+        {% if hasNext %}
+            <a href="{{ base_url }}admin/journal?{{ (filters|merge({page: page + 1}))|url_encode }}">Suivant</a>
+        {% else %}<span class="muted">Suivant</span>{% endif %}
+    </p>
+</section>
+{% endblock %}

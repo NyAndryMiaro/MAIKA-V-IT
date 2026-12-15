@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Model\Role;
 use App\Model\RoleUser;
 use App\Model\User;
+use App\Utils\AuditLogService;
 use App\Utils\Csrf;
 use App\Utils\EmailVerificationService;
 use flight\database\SimplePdo;
@@ -27,15 +28,25 @@ class InscriptionController
     /** @var EmailVerificationService */
     private $emailVerification;
 
+    /** @var AuditLogService */
+    private $auditLog;
+
     /**
     * @param Engine $app
      */
-    public function __construct(Engine $app, SimplePdo $db, Session $session, EmailVerificationService $emailVerification)
+    public function __construct(
+        Engine $app,
+        SimplePdo $db,
+        Session $session,
+        EmailVerificationService $emailVerification,
+        AuditLogService $auditLog
+    )
     {
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
         $this->emailVerification = $emailVerification;
+        $this->auditLog = $auditLog;
     }
 
     /** Le formulaire d'inscription est sur la page combinée /login. */
@@ -110,6 +121,15 @@ class InscriptionController
             $roleUser->idUser = (int) $user->id;
             $roleUser->idRole = (int) $role->id;
             $roleUser->insert();
+
+            $this->auditLog->record(
+                'user_role_assigned',
+                null,
+                (int) $user->id,
+                'User',
+                (int) $user->id,
+                ['to_role' => 'Utilisateur']
+            );
 
             $this->db->commit();
         } catch (\Throwable $e) {

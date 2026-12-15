@@ -1,6 +1,7 @@
 <?php
 
 use App\Controller\ClientController;
+use App\Controller\AdminController;
 use App\Controller\CommandeController;
 use App\Controller\DashboardController;
 use App\Controller\EmailVerificationController;
@@ -95,6 +96,13 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->post('/clients/@id:[0-9]+/supprimer-definitivement', [ClientController::class, 'supprimerDef']);
             $router->get('/produits/@id:[0-9]+/supprimer-definitivement', [ProduitController::class, 'supprimerDefForm']);
             $router->post('/produits/@id:[0-9]+/supprimer-definitivement', [ProduitController::class, 'supprimerDef']);
+        }, [AuthMiddleware::class, AdminMiddleware::class]);
+
+        // Administration : journal d'audit et gestion des rôles
+        $router->group('/admin', function (Router $router) {
+            $router->get('/journal', [AdminController::class, 'journal']);
+            $router->get('/utilisateurs', [AdminController::class, 'utilisateurs']);
+            $router->post('/utilisateurs/@id:[0-9]+/role', [AdminController::class, 'changerRole']);
         }, [AuthMiddleware::class, AdminMiddleware::class]);
     }
 }, [SecurityHeadersMiddleware::class]);
