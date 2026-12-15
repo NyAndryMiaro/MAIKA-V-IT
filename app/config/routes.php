@@ -11,6 +11,7 @@ use App\Controller\ProduitController;
 use App\Controller\ProfilController;
 use App\Controller\VisiteurController;
 use App\Middleware\AdminMiddleware;
+use App\Controller\PasswordController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\GestionMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -20,7 +21,7 @@ use flight\net\Router;
 $router->group('', function (Router $router) use ($config, $app) {
     $router->get('/', [HomeController::class, 'index']);
     $router->get('/home', [HomeController::class, 'index']);
-
+    
     if (DatabaseFactory::isEnabled($config)) {
 
         // Démo skeleton
@@ -35,6 +36,10 @@ $router->group('', function (Router $router) use ($config, $app) {
         $router->get('/visiteur/product/liste', [VisiteurController::class, 'liste']);
         $router->get('/visiteur/product/liste/', [VisiteurController::class, 'liste']);
         $router->get('/visiteur/product/detail/@id:[0-9]+', [VisiteurController::class, 'detail']);
+
+        // Reinitialisation de mot de passe
+        $router->get('/reset-password', [PasswordController::class, 'resetForm']);
+        $router->post('/reset-password', [PasswordController::class, 'resetSubmit']);
 
         // Authentification
         $router->get('/login', [LoginController::class, 'index']);
@@ -83,6 +88,11 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->get('/produits/@id:[0-9]+/supprimer', [ProduitController::class, 'supprimerForm']);
             $router->post('/produits/@id:[0-9]+/supprimer', [ProduitController::class, 'supprimer']);
             $router->post('/produits/@id:[0-9]+/restaurer', [ProduitController::class, 'restaurer']);
+
+            $router->get('/password', [PasswordController::class, 'index']);
+            $router->get('/password/valider/@id:[0-9]+', [PasswordController::class, 'valider']);
+            $router->get('/password/refuser/@id:[0-9]+', [PasswordController::class, 'refuser']);
+            
         }, [AuthMiddleware::class, GestionMiddleware::class]);
 
         // Administrateur : suppression définitive
