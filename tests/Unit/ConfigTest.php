@@ -30,7 +30,9 @@ class ConfigTest extends TestCase
                 'env' => 'development',
                 'debug' => true,
                 'base_url' => '/',
+                'url' => 'http://localhost:8000',
             ],
+            'mail' => ['from' => 'no-reply@example.com'],
             'database' => [
                 'driver' => 'sqlite',
                 'host' => 'localhost',
@@ -43,6 +45,8 @@ class ConfigTest extends TestCase
             'APP_DEBUG' => 'false',
             'DB_HOST' => 'db.internal',
             'DB_PASSWORD' => 'secret',
+            'APP_URL' => 'https://app.example.test',
+            'MAIL_FROM' => 'support@example.test',
             'IGNORED_VAR' => 'nope',
         ];
 
@@ -53,6 +57,8 @@ class ConfigTest extends TestCase
         $this->assertFalse($config->isDebug());
         $this->assertSame('db.internal', $config->get('database.host'));
         $this->assertSame('secret', $config->get('database.password'));
+        $this->assertSame('https://app.example.test', $config->get('app.url'));
+        $this->assertSame('support@example.test', $config->get('mail.from'));
         $this->assertSame('sqlite', $config->get('database.driver'));
         $this->assertArrayNotHasKey('IGNORED_VAR', $config->all());
     }

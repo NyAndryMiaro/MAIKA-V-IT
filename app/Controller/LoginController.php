@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\User;
+use App\Utils\Csrf;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
 
 class LoginController
 {
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var SimplePdo */
@@ -21,7 +22,7 @@ class LoginController
     private $session;
 
     /**
-     * @param Engine<object> $app
+    * @param Engine $app
      */
     public function __construct(Engine $app, SimplePdo $db, Session $session)
     {
@@ -41,15 +42,26 @@ class LoginController
         $inscrit = $this->app->request()->query['inscrit'] ?? null;
 
         $this->app->render('authentification/login-inscription', [
-            'success_message' => $inscrit === '1' ? 'Compte créé, vous pouvez vous connecter.' : null,
+            'success_message' => $inscrit === '1' ? 'Compte créé. Vérifiez votre adresse e-mail avant de vous connecter.' : null,
+            'csrf_token'      => Csrf::token($this->session),
         ]);
     }
 
     public function login(): void
     {
         $data  = $this->app->request()->data;
-        $email = trim(mb_strtolower((string) $data->email));
-        $mdp   = (string) $data->mdp;
+        $email = trim(mb_strtolower((string) ($data['email'] ?? '')));
+        $mdp   = (string) ($data['mdp'] ?? '');
+
+        if (!Csrf::isValid($this->session, $data['csrf_token'] ?? null)) {
+            $this->app->response()->status(403);
+            $this->app->render('authentification/login-inscription', [
+                'login_error' => 'Le formulaire a expiré. Veuillez réessayer.',
+                'old_login'   => ['email' => $email],
+                'csrf_token'  => Csrf::token($this->session),
+            ]);
+            return;
+        }
 
         $user = ($email !== '' && $mdp !== '')
             ? (new User($this->db))->findByEmail($email)
@@ -62,6 +74,17 @@ class LoginController
                     ? 'Veuillez remplir tous les champs.'
                     : 'Email ou mot de passe incorrect.',
                 'old_login'   => ['email' => $email],
+                'csrf_token'  => Csrf::token($this->session),
+            ]);
+            return;
+        }
+
+        if ($user->email_verified_at === null || $user->email_verified_at === '') {
+            $this->app->response()->status(403);
+            $this->app->render('authentification/login-inscription', [
+                'login_error' => 'Veuillez vérifier votre adresse e-mail avant de vous connecter.',
+                'old_login'   => ['email' => $email],
+                'csrf_token'  => Csrf::token($this->session),
             ]);
             return;
         }
@@ -74,6 +97,7 @@ class LoginController
         );
 
         $this->session->regenerate(true);
+        Csrf::renew($this->session);
         $this->session->set('user_id', (int) $user->id);
         $this->session->set('user_nom', (string) $user->nom);
         $this->session->set('user_role', is_string($role) && $role !== '' ? $role : null);
@@ -83,6 +107,16 @@ class LoginController
 
     public function logout(): void
     {
+        $data = $this->app->request()->data;
+        if (!Csrf::isValid($this->session, $data['csrf_token'] ?? null)) {
+            $this->app->response()->status(403);
+            $this->app->render('authentification/login-inscription', [
+                'login_error' => 'Le formulaire a expiré. Veuillez réessayer.',
+                'csrf_token'  => Csrf::token($this->session),
+            ]);
+            return;
+        }
+
         $this->session->clear();
         $this->session->regenerate(true);
 

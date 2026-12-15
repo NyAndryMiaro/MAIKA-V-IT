@@ -11,6 +11,7 @@ use flight\ActiveRecord;
  * @property string $nom
  * @property string $email
  * @property string $motdepasse
+ * @property string|null $email_verified_at
  *
  * @link https://docs.flightphp.com/awesome-plugins/active-record
  */

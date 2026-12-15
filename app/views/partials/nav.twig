@@ -18,6 +18,7 @@
         <a href="{{ base_url }}profil">Mon profil</a>
         <span class="menu-user">{{ auth.nom }}{% if auth.role %} ({{ auth.role }}){% endif %}</span>
         <form action="{{ base_url }}logout" method="post" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button class="btn-secondaire" type="submit">Se déconnecter</button>
         </form>
     {% endif %}

@@ -15,6 +15,7 @@
  */
 
 use App\Utils\Config;
+use App\Utils\Csrf;
 use App\Utils\DatabaseFactory;
 use Dice\Dice;
 use flight\database\SimplePdo;
@@ -108,6 +109,7 @@ if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
+$twig->addGlobal('csrf_token', Csrf::token($session));
 
 // Messages flash : lus une seule fois puis supprimés
 foreach (['flash_success', 'flash_error'] as $cle) {

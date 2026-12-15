@@ -140,7 +140,9 @@ $app->registerContainerHandler(function ($class, $params) use ($container) {
 | `APP_ENV` | `app.env` |
 | `APP_DEBUG` | `app.debug` |
 | `FLIGHT_BASE_URL` | `app.base_url` |
+| `APP_URL` | `app.url` |
 | `APP_TIMEZONE` | `app.timezone` |
+| `MAIL_FROM` | `mail.from` |
 | `DB_DRIVER` | `database.driver` |
 | `DB_HOST` | `database.host` |
 | `DB_DATABASE` | `database.dbname` |

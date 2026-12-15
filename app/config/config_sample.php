@@ -19,6 +19,8 @@ return [
         // Trailing slash is normalized at runtime (Config::baseUrl()).
         // Use '/' for app root, or a subpath like '/myapp' / '/myapp/'.
         'base_url' => '/',
+        // URL publique sans sous-chemin (ex. https://exemple.fr); base_url porte le sous-chemin.
+        'url' => 'http://localhost:8000',
         'timezone' => 'UTC',
     ],
     'database' => [
@@ -36,6 +38,9 @@ return [
         'prefix' => 'flight_sess_',
         // null = system temp /flight_sessions (see flightphp/session docs)
         'save_path' => null,
+    ],
+    'mail' => [
+        'from' => 'no-reply@example.com',
     ],
     'runway' => [
         'index_root' => 'public/index.php',

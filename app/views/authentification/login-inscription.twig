@@ -22,11 +22,11 @@
 {% if success_message is defined and success_message %}
     <p class="alert-success">{{ success_message }}</p>
 {% endif %}
+{% if flash_success %}<p class="alert-success" role="status">{{ flash_success }}</p>{% endif %}
+{% if flash_error %}<p class="alert-error" role="alert">{{ flash_error }}</p>{% endif %}
 
         <form class="auth-form" action="/login" method="post">
-          {% if csrf_token is defined %}
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-          {% endif %}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
 
           <div class="field-group">
             <label class="field-label" for="login-email">Adresse e-mail</label>
@@ -69,6 +69,16 @@
           <button class="submit-btn" type="submit">Se connecter</button>
         </form>
 
+        {% if resend_error is defined and resend_error %}<p class="alert-error" role="alert">{{ resend_error }}</p>{% endif %}
+        <form class="auth-form" action="{{ base_url }}email-verification/renvoyer" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <div class="field-group">
+            <label class="field-label" for="resend-email">Adresse non vérifiée ?</label>
+            <input class="field-input" type="email" id="resend-email" name="email" placeholder="nom@exemple.fr" required />
+          </div>
+          <button class="btn-secondaire" type="submit">Renvoyer le lien</button>
+        </form>
+
         <hr class="card-divider" />
 
 <p class="card-footer-text">
@@ -90,9 +100,7 @@
 {% endif %}
 
         <form class="auth-form" action="/inscription" method="post">
-          {# {% if csrf_token is defined %}
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-          {% endif %} #}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
 
           <div class="field-group">
             <label class="field-label" for="register-name">Nom</label>

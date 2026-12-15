@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Middleware;
 
 use flight\Engine;
+use flight\database\SimplePdo;
 use flight\Session;
 
 /**
@@ -12,19 +13,23 @@ use flight\Session;
  */
 class AuthMiddleware
 {
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var Session */
     private $session;
 
+    /** @var SimplePdo */
+    private $db;
+
     /**
-     * @param Engine<object> $app
+    * @param Engine $app
      */
-    public function __construct(Engine $app, Session $session)
+    public function __construct(Engine $app, Session $session, SimplePdo $db)
     {
         $this->app = $app;
         $this->session = $session;
+        $this->db = $db;
     }
 
     /**
@@ -32,8 +37,19 @@ class AuthMiddleware
      */
     public function before(array $params): void
     {
-        if ($this->session->get('user_id') !== null) {
-            return;
+        $userId = $this->session->get('user_id');
+        if ($userId !== null) {
+            $verifiedAt = $this->db->fetchField(
+                'SELECT email_verified_at FROM User WHERE id = ?',
+                [(int) $userId]
+            );
+            if ($verifiedAt !== null && $verifiedAt !== false && $verifiedAt !== '') {
+                return;
+            }
+
+            $this->session->clear();
+            $this->session->regenerate(true);
+            $this->session->set('flash_error', 'Veuillez vérifier votre adresse e-mail pour accéder à votre compte.');
         }
 
         // On envoie l'en-tête puis on arrête tout : le controller ne doit pas s'exécuter

@@ -7,24 +7,35 @@ namespace App\Controller;
 use App\Model\Role;
 use App\Model\RoleUser;
 use App\Model\User;
+use App\Utils\Csrf;
+use App\Utils\EmailVerificationService;
 use flight\database\SimplePdo;
 use flight\Engine;
+use flight\Session;
 
 class InscriptionController
 {
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var SimplePdo */
     private $db;
 
+    /** @var Session */
+    private $session;
+
+    /** @var EmailVerificationService */
+    private $emailVerification;
+
     /**
-     * @param Engine<object> $app
+    * @param Engine $app
      */
-    public function __construct(Engine $app, SimplePdo $db)
+    public function __construct(Engine $app, SimplePdo $db, Session $session, EmailVerificationService $emailVerification)
     {
         $this->app = $app;
         $this->db = $db;
+        $this->session = $session;
+        $this->emailVerification = $emailVerification;
     }
 
     /** Le formulaire d'inscription est sur la page combinée /login. */
@@ -37,12 +48,18 @@ class InscriptionController
     {
         $data = $this->app->request()->data;
 
+        if (!Csrf::isValid($this->session, $data['csrf_token'] ?? null)) {
+            $this->app->response()->status(403);
+            $this->afficherErreurs(['general' => 'Le formulaire a expiré. Veuillez réessayer.'], '', '', 403);
+            return;
+        }
+
         $nom          = trim((string) ($data['nom'] ?? ''));
         $email        = strtolower(trim((string) ($data['email'] ?? '')));
         $motdepasse   = (string) ($data['motdepasse'] ?? '');
         $confirmation = (string) ($data['confirmation'] ?? '');
 
-                $erreurs = [];
+        $erreurs = [];
 
         if ($nom === '') {
             $erreurs['nom'] = 'Le nom est obligatoire.';
@@ -111,7 +128,14 @@ class InscriptionController
             return;
         }
 
-        $this->app->redirect('/login?inscrit=1');
+        $sent = $this->emailVerification->issue((int) $user->id, $email);
+        $this->session->set(
+            $sent ? 'flash_success' : 'flash_error',
+            $sent
+                ? 'Compte créé. Un lien de vérification a été envoyé à ' . $email . '.'
+                : 'Compte créé, mais l’envoi du lien a échoué. Utilisez le formulaire de renvoi ci-dessous.'
+        );
+        $this->app->redirect('/login');
     }
 
     /**
@@ -123,6 +147,7 @@ class InscriptionController
         $this->app->render('authentification/login-inscription', [
             'register_errors' => $erreurs,
             'old_register'    => ['name' => $nom, 'email' => $email],
+            'csrf_token'      => Csrf::token($this->session),
         ]);
     }
 }
