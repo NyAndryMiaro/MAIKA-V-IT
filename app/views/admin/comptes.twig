@@ -1,0 +1,132 @@
+{% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Comptes & Rôles'}] %}
+
+{% block title %}Comptes & Rôles — Maika V'IT{% endblock %}
+
+{% block body %}
+<div class="page-head">
+    <div class="page-title-wrap">
+        <span class="page-num">01</span>
+        <div>
+            <h1 class="page-title">Gestion des comptes &amp; rôles</h1>
+            <p class="page-sub">Création d'utilisateurs, attribution des rôles et contrôle des accès applicatifs</p>
+        </div>
+    </div>
+    <a class="btn-primary" href="{{ base_url }}admin/comptes/creer">+ Créer un compte</a>
+</div>
+<hr class="section-rule">
+
+<div class="admin-panel">
+    <div class="admin-panel-inner">
+        <a class="admin-tab active" href="{{ base_url }}admin/comptes">Comptes &amp; Rôles</a>
+        <a class="admin-tab" href="{{ base_url }}admin/droits">Droits &amp; Sécurité</a>
+        <a class="admin-tab" href="{{ base_url }}admin/journal">Journal d'audit</a>
+    </div>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Comptes enregistrés</div>
+        <div class="kpi-value">{{ stats.total }}</div>
+        <div class="kpi-delta neutral">Personnel &amp; accès système</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Comptes actifs</div>
+        <div class="kpi-value">{{ stats.actifs }}</div>
+        <div class="kpi-delta neutral">Authentification autorisée</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Gestionnaires</div>
+        <div class="kpi-value">{{ stats.gestionnaires }}</div>
+        <div class="kpi-delta neutral">Responsable d'activité</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Employés (utilisateurs)</div>
+        <div class="kpi-value">{{ stats.utilisateurs }}</div>
+        <div class="kpi-delta neutral">Saisie des commandes</div>
+    </div>
+</div>
+
+<div class="panier-list-head">
+    <form class="filtres" method="get" action="{{ base_url }}admin/comptes" style="margin:0">
+        <input class="field-input" type="search" name="q" value="{{ q }}"
+               placeholder="Rechercher par nom ou e-mail..." data-debounce aria-label="Rechercher un compte">
+        {% if role_filtre %}<input type="hidden" name="role" value="{{ role_filtre }}">{% endif %}
+        <noscript><button class="btn-secondaire btn-sm" type="submit">Rechercher</button></noscript>
+    </form>
+    <div class="chips">
+        <a class="chip {{ role_filtre == '' ? 'active' : '' }}"
+           href="{{ base_url }}admin/comptes{{ q ? '?q=' ~ q|url_encode : '' }}">Tous les rôles</a>
+        {% for r in roles %}
+            <a class="chip {{ role_filtre == r ? 'active' : '' }}"
+               href="{{ base_url }}admin/comptes?role={{ r|url_encode }}{{ q ? '&q=' ~ q|url_encode : '' }}">{{ r }}</a>
+        {% endfor %}
+    </div>
+</div>
+
+{% if users is empty %}
+    <div class="empty-state">
+        <strong>Aucun compte ne correspond à cette recherche.</strong>
+        <p><a href="{{ base_url }}admin/comptes">Réinitialiser les filtres</a>.</p>
+    </div>
+{% else %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Utilisateur</th>
+                    <th>E-mail</th>
+                    <th>Rôle attribué</th>
+                    <th>État du compte</th>
+                    <th>Dernière connexion</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                    <tr>
+                        <td><strong>{{ u.nom }}</strong></td>
+                        <td>{{ u.email }}</td>
+                        <td>
+                            <form action="{{ base_url }}admin/comptes/{{ u.id }}/role" method="post" class="inline-form">
+                                <select class="role-select" name="role" aria-label="Rôle de {{ u.nom }}" data-autosubmit>
+                                    {% for r in roles %}
+                                        <option value="{{ r }}" {{ u.role == r ? 'selected' : '' }}>{{ r }}</option>
+                                    {% endfor %}
+                                </select>
+                                <noscript><button class="btn-secondaire btn-sm" type="submit">OK</button></noscript>
+                            </form>
+                        </td>
+                        <td>
+                            {% if u.actif %}
+                                <span class="pill-green">✓ Actif</span>
+                            {% else %}
+                                <span class="pill-gray">✕ Désactivé</span>
+                            {% endif %}
+                        </td>
+                        <td class="muted">
+                            {% if u.derniere_connexion %}
+                                {{ u.derniere_connexion }}
+                            {% else %}
+                                Jamais connecté
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="table-actions">
+                                <form class="inline-form" action="{{ base_url }}admin/comptes/{{ u.id }}/actif" method="post">
+                                    <button class="btn-secondaire btn-sm" type="submit">{{ u.actif ? 'Désactiver' : 'Activer' }}</button>
+                                </form>
+                                <form class="inline-form" action="{{ base_url }}admin/comptes/{{ u.id }}/reinitialiser" method="post">
+                                    <button class="btn-secondaire btn-sm" type="submit">Réinit. MDP</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+
+<p class="home-foot"><strong>Maika V'IT</strong> — Administration des comptes, rôles et sécurité.</p>
+{% endblock %}

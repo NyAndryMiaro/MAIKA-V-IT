@@ -1,15 +1,98 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Accueil — Maika V'IT{% endblock %}
+{% block title %}La carte — Maika V'IT{% endblock %}
 
 {% block body %}
-<div class="card">
-    <h1>Bienvenue</h1>
-    {% if auth.id is empty %}
-        <p>Parcourez les produits sans compte, ou connectez-vous pour passer commande.</p>
-    {% else %}
-        <p>Connecté en tant que {{ auth.nom }}{% if auth.role %} ({{ auth.role }}){% endif %}.</p>
-    {% endif %}
-    <p><a href="{{ base_url }}visiteur/product/liste">Voir les produits</a></p>
-</div>
+{% set est_visiteur = auth.id is empty %}
+{% set est_utilisateur = auth.role == 'Utilisateur' %}
+
+{% if est_visiteur %}
+    <section class="hero" aria-label="Bienvenue">
+        <div class="hero-text">
+            <span class="hero-eyebrow">La carte / Fast food</span>
+            <h1 class="hero-title">Place aux<br>grosses faims.</h1>
+            <p class="hero-sub">Burgers généreux, poulet croustillant et petits extras.</p>
+        </div>
+        <div class="hero-img">
+            <img src="{{ base_url }}images/hero-burger.jpg" alt="Burger et frites maison">
+        </div>
+    </section>
+{% endif %}
+
+<nav class="cat-nav" aria-label="Catégories de la carte">
+    <span class="cat-nav-label">Catégories</span>
+    <a class="chip {{ categorie_active == 0 ? 'active' : '' }}" href="{{ base_url }}">Tous</a>
+    {% for c in categories %}
+        <a class="chip {{ categorie_active == c.id ? 'active' : '' }}"
+           href="{{ base_url }}?categorie={{ c.id }}">{{ c.nom }}</a>
+    {% endfor %}
+</nav>
+
+{% if sections is empty %}
+    <div class="empty-state">
+        <strong>Aucun plat dans la carte pour le moment.</strong>
+        {% if auth.role == 'Gestionnaire' or auth.role == 'Administrateur' %}
+            <p>Ajoutez des plats depuis « Plats &amp; Carte ».</p>
+        {% else %}
+            <p>Revenez bientôt !</p>
+        {% endif %}
+    </div>
+{% else %}
+    {% for section in sections %}
+        <section class="cat-section">
+            <div class="cat-head">
+                <div class="cat-head-left">
+                    <span class="cat-num">{{ '%02d'|format(loop.index) }}</span>
+                    <h2 class="cat-title">{{ section.nom }}</h2>
+                </div>
+                {% if section.description %}<span class="cat-tagline">{{ section.description }}</span>{% endif %}
+            </div>
+            <div class="product-grid">
+                {% for product in section.products %}
+                    <article class="product-card">
+                        <a href="{{ base_url }}visiteur/product/detail/{{ product.id }}">
+                            {% if product.image %}
+                                <img class="product-img" src="{{ base_url }}{{ product.image }}" alt="{{ product.nom }}" loading="lazy">
+                            {% else %}
+                                <div class="product-img" aria-hidden="true"></div>
+                            {% endif %}
+                        </a>
+                        <div class="product-body">
+                            <div class="product-top">
+                                <a class="product-name" href="{{ base_url }}visiteur/product/detail/{{ product.id }}">{{ product.nom }}</a>
+                                <span class="product-price">{{ product.prix|number_format(0, ',', ' ') }} Ar</span>
+                            </div>
+                            <p class="product-desc">{{ product.description|default('') }}</p>
+                            {% if est_utilisateur %}
+                                <div class="product-foot">
+                                    <span class="muted">Stock : {{ product.stock }}</span>
+                                    <form action="{{ base_url }}panier/ajouter" method="post" class="inline-form">
+                                        <input type="hidden" name="idProduct" value="{{ product.id }}">
+                                        <input type="hidden" name="retour" value="accueil">
+                                        <button class="btn-add" type="submit" aria-label="Ajouter {{ product.nom }} au panier">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                                            Ajouter
+                                        </button>
+                                    </form>
+                                </div>
+                            {% elseif est_visiteur %}
+                                <div class="product-foot">
+                                    <span class="muted">Stock : {{ product.stock }}</span>
+                                    <a class="muted" href="{{ base_url }}visiteur/product/detail/{{ product.id }}">Détails →</a>
+                                </div>
+                            {% else %}
+                                <div class="product-foot">
+                                    <span class="muted">Stock : {{ product.stock }}</span>
+                                    <a class="btn-secondaire btn-sm" href="{{ base_url }}produits/{{ product.id }}/modifier">Modifier</a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% endfor %}
+{% endif %}
+
+<p class="home-foot"><strong>Carte exemple</strong> · Plats et prix à titre indicatif.</p>
 {% endblock %}

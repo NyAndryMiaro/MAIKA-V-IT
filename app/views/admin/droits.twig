@@ -1,0 +1,63 @@
+{% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Comptes & Rôles', url: 'admin/comptes'}, {label: 'Droits & Sécurité'}] %}
+
+{% block title %}Droits & Sécurité — Maika V'IT{% endblock %}
+
+{% block body %}
+<div class="page-head">
+    <div class="page-title-wrap">
+        <span class="page-num">02</span>
+        <div>
+            <h1 class="page-title">Droits &amp; Sécurité</h1>
+            <p class="page-sub">Ce que chaque rôle peut faire dans l'application</p>
+        </div>
+    </div>
+</div>
+<hr class="section-rule">
+
+<div class="admin-panel">
+    <div class="admin-panel-inner">
+        <a class="admin-tab" href="{{ base_url }}admin/comptes">Comptes &amp; Rôles</a>
+        <a class="admin-tab active" href="{{ base_url }}admin/droits">Droits &amp; Sécurité</a>
+        <a class="admin-tab" href="{{ base_url }}admin/journal">Journal d'audit</a>
+    </div>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Action</th>
+                <th>Visiteur</th>
+                <th>Utilisateur</th>
+                <th>Gestionnaire</th>
+                <th>Administrateur</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td>Consulter la carte</td><td><span class="pill-green">Oui</span></td><td><span class="pill-green">Oui</span></td><td><span class="pill-green">Oui</span></td><td><span class="pill-green">Oui</span></td></tr>
+            <tr><td>Créer un compte</td><td><span class="pill-green">Oui</span></td><td>—</td><td>—</td><td><span class="pill-green">Oui</span></td></tr>
+            <tr><td>Prendre une commande / panier</td><td>—</td><td><span class="pill-green">Oui</span></td><td>—</td><td>—</td></tr>
+            <tr><td>Voir ses propres commandes</td><td>—</td><td><span class="pill-green">Oui</span></td><td><span class="pill-green">Oui</span></td><td><span class="pill-green">Oui</span></td></tr>
+            <tr><td>Gérer les clients et les plats</td><td>—</td><td>—</td><td><span class="pill-green">Oui</span></td><td><span class="pill-green">Oui</span></td></tr>
+            <tr><td>Valider, livrer ou annuler une commande</td><td>—</td><td>—</td><td><span class="pill-green">Oui</span></td><td><span class="pill-green">Oui</span></td></tr>
+            <tr><td>Valider une demande de mot de passe oublié</td><td>—</td><td>—</td><td><span class="pill-green">Oui</span></td><td><span class="pill-green">Oui</span></td></tr>
+            <tr><td>Consulter le tableau de bord</td><td>—</td><td>—</td><td><span class="pill-green">Oui</span></td><td><span class="pill-green">Oui</span></td></tr>
+            <tr><td>Restaurer depuis la corbeille</td><td>—</td><td>—</td><td><span class="pill-green">Oui</span></td><td><span class="pill-green">Oui</span></td></tr>
+            <tr><td>Supprimer définitivement</td><td>—</td><td>—</td><td>—</td><td><span class="pill-green">Oui</span></td></tr>
+            <tr><td>Gérer les comptes et les rôles</td><td>—</td><td>—</td><td>—</td><td><span class="pill-green">Oui</span></td></tr>
+            <tr><td>Consulter le journal d'audit</td><td>—</td><td>—</td><td>—</td><td><span class="pill-green">Oui</span></td></tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="panel" style="margin-top:16px">
+    <h2 class="panel-title">Mesures en place</h2>
+    <ul class="muted" style="margin:10px 0 0;padding-left:18px;line-height:1.8">
+        <li>Mots de passe hachés avec <code>password_hash</code> (bcrypt).</li>
+        <li>Un compte désactivé ne peut plus se connecter.</li>
+        <li>Les suppressions et changements sensibles sont écrits dans le journal d'audit, sans mot de passe ni jeton.</li>
+        <li>Les pages d'administration sont réservées au rôle Administrateur (contrôle côté serveur).</li>
+    </ul>
+</div>
+{% endblock %}

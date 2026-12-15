@@ -4,7 +4,7 @@
  * Services + Dice DI wiring.
  *
  * Bootstrap (web) provides:
- *   @var \flight\Engine<object> $app
+ *   @var \flight\Engine $app
  *   @var \App\Utils\Config      $config
  *   @var string                 $projectRoot
  *   @var string                 $ds
@@ -124,6 +124,18 @@ $twig->addGlobal('auth', [
     'nom'  => $session->get('user_nom'),
     'role' => $session->get('user_role'),
 ]);
+
+// Nombre d'articles dans le panier (badge du menu)
+$panierSession = $session->get('panier');
+$panierCountGlobal = 0;
+if (is_array($panierSession) && isset($panierSession['lignes']) && is_array($panierSession['lignes'])) {
+    foreach ($panierSession['lignes'] as $lignePanier) {
+        if (is_array($lignePanier)) {
+            $panierCountGlobal += (int) ($lignePanier['quantite'] ?? 0);
+        }
+    }
+}
+$twig->addGlobal('panier_count', $panierCountGlobal);
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
 // ---------------------------------------------------------------------------

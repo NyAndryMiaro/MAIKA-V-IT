@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{{ page_title|default('Connexion et Inscription') }}</title>
-  <link rel="stylesheet" href="/css/login-inscription.css">
+  <link rel="stylesheet" href="{{ base_url }}css/login-inscription.css">
 </head>
-<body>
+<body class="auth-page">
+  <img class="auth-logo" src="{{ base_url }}images/logo.png" alt="Maika V'IT">
   <main class="split-frame">
     {# COLONNE GAUCHE : CONNEXION #}
     <section class="panel-left" aria-label="Espace Connexion">
@@ -72,8 +73,11 @@
         <hr class="card-divider" />
 
 <p class="card-footer-text">
-  Pas besoin de compte pour consulter le catalogue.
-  <a class="card-footer-link" href="{{ base_url }}visiteur/product/liste">Voir les produits</a>
+  Mot de passe oublié ?
+  <a class="card-footer-link" href="{{ base_url }}mot-de-passe-oublie">Récupérer mon compte</a>
+</p>
+<p class="card-footer-text">
+  <a class="card-footer-link" href="{{ base_url }}">Voir la carte</a>
 </p>
       </div>
     </section>

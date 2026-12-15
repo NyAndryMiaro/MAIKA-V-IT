@@ -1,5 +1,6 @@
 {% extends 'layout.twig' %}
-{% set fil = [{label: 'Accueil', url: ''}, {label: 'Produits'}] %}
+{% set current_page = 'produits' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Plats & Carte'}] %}
 
 {% block title %}Liste des produits{% endblock %}
 
@@ -51,7 +52,10 @@
             <tbody>
                 {% for product in products %}
                     <tr>
-                        <td>{{ product.nom }}</td>
+                        <td>
+                            {% if product.image %}<img src="{{ base_url }}{{ product.image }}" alt="" style="width:44px;height:32px;object-fit:cover;border-radius:6px;display:inline-block;vertical-align:middle;margin-right:8px">{% endif %}
+                            {{ product.nom }}
+                        </td>
                         <td>{{ product.categorie_nom|default('—') }}</td>
                         <td>{{ product.prix|number_format(2, ',', ' ') }}</td>
                         <td>{{ product.stock }}</td>

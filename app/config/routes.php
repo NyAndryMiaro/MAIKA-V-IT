@@ -1,11 +1,13 @@
 <?php
 
+use App\Controller\AdminController;
 use App\Controller\ClientController;
 use App\Controller\CommandeController;
 use App\Controller\DashboardController;
 use App\Controller\HomeController;
 use App\Controller\InscriptionController;
 use App\Controller\LoginController;
+use App\Controller\PanierController;
 use App\Controller\PostController;
 use App\Controller\ProduitController;
 use App\Controller\ProfilController;
@@ -18,7 +20,11 @@ use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
-$router->group('', function (Router $router) use ($config, $app) {
+if (!isset($router, $config)) {
+    return;
+}
+
+$router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
     $router->get('/home', [HomeController::class, 'index']);
     
@@ -38,6 +44,8 @@ $router->group('', function (Router $router) use ($config, $app) {
         $router->get('/visiteur/product/detail/@id:[0-9]+', [VisiteurController::class, 'detail']);
 
         // Reinitialisation de mot de passe
+        $router->get('/mot-de-passe-oublie', [PasswordController::class, 'demandeForm']);
+        $router->post('/mot-de-passe-oublie', [PasswordController::class, 'demandeSubmit']);
         $router->get('/reset-password', [PasswordController::class, 'resetForm']);
         $router->post('/reset-password', [PasswordController::class, 'resetSubmit']);
 
@@ -58,6 +66,16 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->get('/commandes/@id:[0-9]+/modifier', [CommandeController::class, 'modifierForm']);
             $router->post('/commandes/@id:[0-9]+/modifier', [CommandeController::class, 'modifier']);
             $router->post('/commandes/@id:[0-9]+/statut', [CommandeController::class, 'changerStatut']);
+
+            // Panier de la table (utilisateur connecté)
+            $router->get('/panier', [PanierController::class, 'index']);
+            $router->post('/panier/ajouter', [PanierController::class, 'ajouter']);
+            $router->post('/panier/quantite', [PanierController::class, 'quantite']);
+            $router->post('/panier/note', [PanierController::class, 'note']);
+            $router->post('/panier/retirer', [PanierController::class, 'retirer']);
+            $router->post('/panier/vider', [PanierController::class, 'vider']);
+            $router->post('/panier/type', [PanierController::class, 'type']);
+            $router->post('/panier/envoyer', [PanierController::class, 'envoyer']);
 
             $router->get('/profil', [ProfilController::class, 'index']);
             $router->post('/profil', [ProfilController::class, 'modifier']);
@@ -101,6 +119,16 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->post('/clients/@id:[0-9]+/supprimer-definitivement', [ClientController::class, 'supprimerDef']);
             $router->get('/produits/@id:[0-9]+/supprimer-definitivement', [ProduitController::class, 'supprimerDefForm']);
             $router->post('/produits/@id:[0-9]+/supprimer-definitivement', [ProduitController::class, 'supprimerDef']);
+
+            // Administration : comptes, rôles, journal d'audit
+            $router->get('/admin/comptes', [AdminController::class, 'comptes']);
+            $router->get('/admin/comptes/creer', [AdminController::class, 'creerForm']);
+            $router->post('/admin/comptes/creer', [AdminController::class, 'creer']);
+            $router->post('/admin/comptes/@id:[0-9]+/role', [AdminController::class, 'changerRole']);
+            $router->post('/admin/comptes/@id:[0-9]+/actif', [AdminController::class, 'basculerActif']);
+            $router->post('/admin/comptes/@id:[0-9]+/reinitialiser', [AdminController::class, 'reinitialiserMotDePasse']);
+            $router->get('/admin/droits', [AdminController::class, 'droits']);
+            $router->get('/admin/journal', [AdminController::class, 'journal']);
         }, [AuthMiddleware::class, AdminMiddleware::class]);
     }
 }, [SecurityHeadersMiddleware::class]);

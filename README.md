@@ -1,4 +1,12 @@
-# Flight PHP Skeleton
+# Maika V'IT — Flight PHP Skeleton
+
+> Application de gestion de gargote (fast food) : carte, panier, commandes, tableau de bord, comptes et journal d'audit.
+>
+> **Comptes de démonstration** (mot de passe : `maika2026`) :
+> `admin@maikavit.mg` (Administrateur), `gestionnaire@maikavit.mg` (Gestionnaire),
+> `toky.salle@maikavit.mg` et `soa.caisse@maikavit.mg` (Utilisateurs).
+> `hery.serveur@maikavit.mg` est désactivé (exemple).
+> Base de démonstration : `database/schema.sql` + `database/seed.sql`.
 
 Official starter for [Flight PHP](https://docs.flightphp.com) — a fast, simple, extensible micro-framework.
 

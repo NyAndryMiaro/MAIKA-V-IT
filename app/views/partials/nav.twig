@@ -1,29 +1,47 @@
-<nav class="menu" aria-label="Navigation principale">
-    <a href="{{ base_url }}">Accueil</a>
-    <a href="{{ base_url }}visiteur/product/liste">Produits</a>
-
+<nav class="nav-main" aria-label="Navigation principale">
     {% if auth.id is empty %}
-        <a href="{{ base_url }}login">Connexion</a>
-        <a href="{{ base_url }}inscription">Inscription</a>
+        <div class="nav-links"></div>
+        <div class="nav-user">
+            <a class="nav-link" href="{{ base_url }}">La carte</a>
+            <a class="btn-secondaire btn-sm" href="{{ base_url }}login">Se connecter</a>
+        </div>
     {% else %}
-        {% if auth.role == 'Utilisateur' %}
-            <a href="{{ base_url }}commande/creerForm">Nouvelle commande</a>
-            <a href="{{ base_url }}commandes">Mes commandes</a>
-        {% elseif auth.role == 'Gestionnaire' %}
-            <a href="{{ base_url }}dashboard">Tableau de bord</a>
-            <a href="{{ base_url }}commandes">Commandes</a>
-            <a href="{{ base_url }}clients">Clients</a>
-        {% elseif auth.role == 'Administrateur' %}
-            <a href="{{ base_url }}dashboard">Tableau de bord</a>
-            <a href="{{ base_url }}commandes">Commandes</a>
-            <a href="{{ base_url }}clients">Clients</a>
-            <a href="{{ base_url }}password">Demandes</a>
-        {% endif %}
-
-        <a href="{{ base_url }}profil">Mon profil</a>
-        <span class="menu-user">{{ auth.nom }}{% if auth.role %} ({{ auth.role }}){% endif %}</span>
-        <form action="{{ base_url }}logout" method="post" class="inline-form">
-            <button class="btn-secondaire" type="submit">Se déconnecter</button>
-        </form>
+        {% set current = current_page|default('') %}
+        <div class="nav-links">
+            {% if auth.role == 'Utilisateur' %}
+                <a class="nav-link {{ current == 'accueil' ? 'active' : '' }}" href="{{ base_url }}">La carte</a>
+                <a class="nav-link {{ current == 'commandes' ? 'active' : '' }}" href="{{ base_url }}commandes">Mes commandes</a>
+            {% elseif auth.role == 'Gestionnaire' %}
+                <a class="nav-link {{ current == 'dashboard' ? 'active' : '' }}" href="{{ base_url }}dashboard">Tableau de bord</a>
+                <a class="nav-link {{ current == 'commandes' ? 'active' : '' }}" href="{{ base_url }}commandes">Commandes</a>
+                <a class="nav-link {{ current == 'produits' ? 'active' : '' }}" href="{{ base_url }}visiteur/product/liste">Plats &amp; Carte</a>
+                <a class="nav-link {{ current == 'clients' ? 'active' : '' }}" href="{{ base_url }}clients">Clients</a>
+            {% elseif auth.role == 'Administrateur' %}
+                <a class="nav-link {{ current == 'dashboard' ? 'active' : '' }}" href="{{ base_url }}dashboard">Tableau de bord</a>
+                <a class="nav-link {{ current == 'commandes' ? 'active' : '' }}" href="{{ base_url }}commandes">Commandes</a>
+                <a class="nav-link {{ current == 'produits' ? 'active' : '' }}" href="{{ base_url }}visiteur/product/liste">Plats &amp; Carte</a>
+                <a class="nav-link {{ current == 'clients' ? 'active' : '' }}" href="{{ base_url }}clients">Clients</a>
+                <a class="nav-link {{ current == 'comptes' ? 'active' : '' }}" href="{{ base_url }}admin/comptes">Comptes &amp; Rôles</a>
+                <a class="nav-link {{ current == 'journal' ? 'active' : '' }}" href="{{ base_url }}admin/journal">Journal d'audit</a>
+            {% endif %}
+        </div>
+        <div class="nav-user">
+            {% if auth.role == 'Utilisateur' %}
+                <a class="cart-link" href="{{ base_url }}panier" aria-label="Voir le panier">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                    Voir le panier
+                    {% if panier_count is defined and panier_count > 0 %}<span class="cart-badge">{{ panier_count }}</span>{% endif %}
+                </a>
+            {% else %}
+                <span class="role-pill">Rôle : {{ auth.role }}</span>
+            {% endif %}
+            <a class="user-chip" href="{{ base_url }}profil" title="Mon profil">
+                <span>{{ auth.nom }}</span>
+                <span class="avatar" aria-hidden="true">{{ auth.nom|slice(0, 1)|upper }}</span>
+            </a>
+            <form action="{{ base_url }}logout" method="post" class="inline-form">
+                <button class="btn-logout" type="submit">Déconnexion</button>
+            </form>
+        </div>
     {% endif %}
 </nav>

@@ -11,7 +11,7 @@ use flight\Session;
 
 class PasswordController
 {
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var SimplePdo */
@@ -21,7 +21,7 @@ class PasswordController
     private $session;
 
     /**
-     * @param Engine<object> $app
+     * @param Engine $app
      */
     public function __construct(Engine $app, SimplePdo $db, Session $session)
     {
@@ -187,6 +187,47 @@ class PasswordController
         return isset($row['id']) ? (int) $row['id'] : null;
     }
 
+    /** Page « Mot de passe oublié » : demande de réinitialisation. */
+    public function demandeForm(): void
+    {
+        $this->app->render('demandeReinitialisation/demande', [
+            'message' => null,
+            'error'   => null,
+            'email'   => '',
+        ]);
+    }
+
+    public function demandeSubmit(): void
+    {
+        $email = strtolower(trim((string) ($this->app->request()->data['email'] ?? '')));
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->app->response()->status(400);
+            $this->app->render('demandeReinitialisation/demande', [
+                'message' => null,
+                'error'   => 'Veuillez saisir une adresse e-mail valide.',
+                'email'   => $email,
+            ]);
+            return;
+        }
+
+        $user = $this->db->fetchRow('SELECT id FROM User WHERE email = ?', [$email]);
+        if ($user !== null) {
+            $etatId = $this->getEtatIdByLibelle('En attente');
+            $this->db->runQuery(
+                'INSERT INTO DemandeReinitialisation (idUser, daty, idEtat) VALUES (?, ?, ?)',
+                [(int) $user['id'], date('Y-m-d H:i:s'), $etatId]
+            );
+        }
+
+        // Message identique que le compte existe ou non.
+        $this->app->render('demandeReinitialisation/demande', [
+            'message' => 'Si un compte correspond à cette adresse, une demande de réinitialisation a été enregistrée. Un gestionnaire vous transmettra le lien.',
+            'error'   => null,
+            'email'   => '',
+        ]);
+    }
+
     public function resetForm(): void
     {
         $rawToken = trim((string) ($this->app->request()->query['token'] ?? ''));
@@ -239,6 +280,15 @@ class PasswordController
         }
 
         $demande = $validation['demande'];
+        if ($demande === null) {
+            $this->app->render('demandeReinitialisation/reset_password', [
+                'titre'        => 'Nouveau mot de passe',
+                'token'        => $rawToken,
+                'tokenValid'   => false,
+                'errorMessage' => 'Ce lien de réinitialisation est invalide.',
+            ]);
+            return;
+        }
         $idUser = (int) $demande['idUser'];
         $idDemande = (int) $demande['id'];
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
@@ -298,7 +348,7 @@ class PasswordController
 
         $tokenHash = hash('sha256', $rawToken);
 
-        $demande = $this->db->fetchRow(
+        $ligneDemande = $this->db->fetchRow(
             'SELECT id, idUser, expires_at, used_at
              FROM DemandeReinitialisation
              WHERE token_hash = ?
@@ -306,6 +356,7 @@ class PasswordController
              LIMIT 1',
             [$tokenHash]
         );
+        $demande = $ligneDemande !== null ? $ligneDemande->getData() : null;
 
         if (!$demande) {
             return [

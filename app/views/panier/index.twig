@@ -1,0 +1,169 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Panier — Maika V'IT{% endblock %}
+
+{% block body %}
+{% set etat_libelles = {'en_panier': 'En panier', 'en_cuisine': 'En cuisine', 'servi': 'Servi'} %}
+{% set etat_badges = {'en_panier': 'badge-panier', 'en_cuisine': 'badge-cuisine', 'servi': 'badge-servi'} %}
+{% set filtre_libelles = {'tous': 'Tous', 'en_panier': 'En panier', 'en_cuisine': 'En cuisine', 'servi': 'Servi'} %}
+
+<div class="panier-top">
+    <div class="panier-title-row">
+        <a class="btn-secondaire btn-sm" href="{{ base_url }}">← Continuer la prise de commande</a>
+        <span class="chip chip-accent">PANIER</span>
+        <div>
+            <h1 class="panier-title">Suivi des plats de la table</h1>
+            <p class="panier-sub">Vérifiez les plats ajoutés, ajustez les quantités et suivez l'état de préparation</p>
+        </div>
+    </div>
+    <form class="table-pick" action="{{ base_url }}panier/type" method="post">
+        <span class="lab">TABLE</span>
+        <select class="field-input" name="table" aria-label="Table" data-autosubmit>
+            {% for t in tables %}
+                <option value="{{ t }}" {{ table == t ? 'selected' : '' }}>{{ t }}</option>
+            {% endfor %}
+            {% if table not in tables %}
+                <option value="{{ table }}" selected>{{ table }}</option>
+            {% endif %}
+        </select>
+        <input type="hidden" name="type" value="{{ type }}">
+        <span class="state-pill">● Ajout en cours</span>
+    </form>
+</div>
+<hr class="section-rule">
+
+<div class="panier-layout">
+    <section aria-label="Plats du panier">
+        <div class="panier-list-head">
+            <span class="panier-count">{{ nb_lignes }} ligne(s) affichée(s) · {{ total_quantite }} au total sur la table</span>
+            <div class="chips">
+                {% for f in filtres %}
+                    <a class="chip {{ filtre == f ? 'active' : '' }}" href="{{ base_url }}panier?filtre={{ f }}">{{ filtre_libelles[f] }}</a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <form class="add-dish" action="{{ base_url }}panier/ajouter" method="post">
+            <label for="ajout-plat">Ajouter un plat :</label>
+            <select class="field-input" id="ajout-plat" name="idProduct" required>
+                <option value="">-- Choisir un plat --</option>
+                {% for p in produits %}
+                    <option value="{{ p.id }}">{{ p.nom }} — {{ p.prix|number_format(0, ',', ' ') }} Ar</option>
+                {% endfor %}
+            </select>
+            <input type="hidden" name="retour" value="panier">
+            <button class="btn-accent" type="submit">+ Ajouter à la table</button>
+        </form>
+
+        {% if lignes is empty %}
+            <div class="empty-state">
+                {% if nb_total_lignes == 0 %}
+                    <strong>Votre panier est vide.</strong>
+                    <p>Choisissez un plat ci-dessus ou <a href="{{ base_url }}">revenez à la carte</a> pour commencer la commande.</p>
+                {% else %}
+                    <strong>Aucun plat avec cet état.</strong>
+                    <p><a href="{{ base_url }}panier">Afficher tous les plats du panier</a>.</p>
+                {% endif %}
+            </div>
+        {% else %}
+            {% for l in lignes %}
+                <article class="line-card">
+                    {% if l.image %}
+                        <img class="line-thumb" src="{{ base_url }}{{ l.image }}" alt="{{ l.nom }}">
+                    {% else %}
+                        <div class="line-thumb" aria-hidden="true"></div>
+                    {% endif %}
+                    <div class="line-info">
+                        <div class="line-title-row">
+                            <span class="line-name">{{ l.nom }}</span>
+                            {% if l.categorie %}<span class="badge badge-panier">{{ l.categorie }}</span>{% endif %}
+                            <span class="badge {{ etat_badges[l.etat] }}">⟳ {{ etat_libelles[l.etat] }}</span>
+                        </div>
+                        <div class="line-meta">Prix unitaire : {{ l.prix|number_format(0, ',', ' ') }} Ar</div>
+                        <form class="line-note-form" action="{{ base_url }}panier/note" method="post">
+                            <input type="hidden" name="idProduct" value="{{ l.idProduct }}">
+                            <input class="field-input" type="text" name="note" value="{{ l.note }}"
+                                   maxlength="140" placeholder="Note de préparation (ex. sans piment, bien cuit...)"
+                                   aria-label="Note de préparation pour {{ l.nom }}">
+                        </form>
+                    </div>
+                    <div class="line-right">
+                        <div class="line-total">{{ l.sous_total|number_format(0, ',', ' ') }} Ar</div>
+                        <div class="line-qte">x{{ l.quantite }}</div>
+                        <div class="qty-ctrl">
+                            <form class="inline-form" action="{{ base_url }}panier/quantite" method="post">
+                                <input type="hidden" name="idProduct" value="{{ l.idProduct }}">
+                                <input type="hidden" name="delta" value="-1">
+                                <button class="qty-btn" type="submit" aria-label="Diminuer la quantité de {{ l.nom }}">−</button>
+                            </form>
+                            <span class="qty-val">{{ l.quantite }}</span>
+                            <form class="inline-form" action="{{ base_url }}panier/quantite" method="post">
+                                <input type="hidden" name="idProduct" value="{{ l.idProduct }}">
+                                <input type="hidden" name="delta" value="1">
+                                <button class="qty-btn" type="submit" aria-label="Augmenter la quantité de {{ l.nom }}">+</button>
+                            </form>
+                        </div>
+                        <form class="inline-form" action="{{ base_url }}panier/retirer" method="post">
+                            <input type="hidden" name="idProduct" value="{{ l.idProduct }}">
+                            <button class="link-remove" type="submit">Retirer</button>
+                        </form>
+                    </div>
+                </article>
+            {% endfor %}
+        {% endif %}
+    </section>
+
+    <aside class="side-card" aria-label="Résumé de la commande">
+        <div class="side-head">
+            <h2 class="side-title">Commande — {{ table }}</h2>
+            <span class="ref-pill">{{ ref }}</span>
+        </div>
+
+        <form action="{{ base_url }}panier/type" method="post">
+            <input type="hidden" name="table" value="{{ table }}">
+            <div class="type-switch">
+                <label class="type-opt">
+                    <input type="radio" name="type" value="sur_place" {{ type == 'sur_place' ? 'checked' : '' }} data-autosubmit>
+                    <span>Sur place</span>
+                </label>
+                <label class="type-opt">
+                    <input type="radio" name="type" value="a_emporter" {{ type == 'a_emporter' ? 'checked' : '' }} data-autosubmit>
+                    <span>À emporter</span>
+                </label>
+            </div>
+        </form>
+
+        <div class="side-label">Suivi rapide des plats</div>
+        {% if toutes_lignes is empty %}
+            <p class="muted">Aucun plat pour le moment.</p>
+        {% else %}
+            {% for l in toutes_lignes %}
+                <div class="track-row">
+                    <span class="track-name">{{ l.quantite }}× {{ l.nom }}</span>
+                    <span class="badge {{ etat_badges[l.etat] }}">{{ etat_libelles[l.etat] }}</span>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="side-totals">
+            <div class="side-row"><span>Nombre de plats</span><strong>{{ total_quantite }}</strong></div>
+            <div class="side-row"><span>Sous-total (HT)</span><strong>{{ sous_total|number_format(0, ',', ' ') }} Ar</strong></div>
+            <div class="side-row"><span>TVA incluse (10 %)</span><strong>{{ tva|number_format(0, ',', ' ') }} Ar</strong></div>
+        </div>
+
+        <div class="side-total-row">
+            <span>Total table</span>
+            <span class="amount">{{ total|number_format(0, ',', ' ') }} Ar</span>
+        </div>
+
+        <div class="side-actions">
+            <form action="{{ base_url }}panier/envoyer" method="post">
+                <button class="btn-primary" type="submit" {{ nb_total_lignes == 0 ? 'disabled' : '' }}>Envoyer / Mettre à jour la commande</button>
+            </form>
+            <form action="{{ base_url }}panier/vider" method="post">
+                <button class="btn-secondaire" type="submit" {{ nb_total_lignes == 0 ? 'disabled' : '' }}>Vider le panier de la table</button>
+            </form>
+        </div>
+    </aside>
+</div>
+{% endblock %}

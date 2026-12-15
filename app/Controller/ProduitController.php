@@ -13,7 +13,7 @@ class ProduitController
 {
     use Requetes;
 
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var SimplePdo */
@@ -29,7 +29,7 @@ class ProduitController
     private $hasStock = null;
 
     /**
-     * @param Engine<object> $app
+     * @param Engine $app
      */
     public function __construct(Engine $app, SimplePdo $db, Session $session)
     {
@@ -41,7 +41,7 @@ class ProduitController
     public function creerForm(): void
     {
         $this->formulaire('Nouveau produit', '/produits/creer',
-            ['nom' => '', 'idCategorie' => '', 'prix' => '', 'stock' => '0'], []);
+            ['nom' => '', 'idCategorie' => '', 'prix' => '', 'stock' => '0', 'description' => '', 'image' => ''], []);
     }
 
     public function creer(): void
@@ -55,13 +55,13 @@ class ProduitController
         try {
             if ($this->stockDisponible()) {
                 $this->executer(
-                    'INSERT INTO Product (nom, idCategorie, prix, stock) VALUES (?, ?, ?, ?)',
-                    [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix'], (int) $saisie['stock']]
+                    'INSERT INTO Product (nom, idCategorie, prix, stock, description, image) VALUES (?, ?, ?, ?, ?, ?)',
+                    [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix'], (int) $saisie['stock'], $saisie['description'], $saisie['image']]
                 );
             } else {
                 $this->executer(
-                    'INSERT INTO Product (nom, idCategorie, prix) VALUES (?, ?, ?)',
-                    [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix']]
+                    'INSERT INTO Product (nom, idCategorie, prix, description, image) VALUES (?, ?, ?, ?, ?)',
+                    [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix'], $saisie['description'], $saisie['image']]
                 );
             }
         } catch (\Throwable $e) {
@@ -74,7 +74,7 @@ class ProduitController
         $this->app->redirect('/visiteur/product/liste');
     }
 
-    public function modifierForm($id): void
+    public function modifierForm(string $id): void
     {
         $produit = $this->trouver($id);
         if ($produit === null) {
@@ -87,10 +87,12 @@ class ProduitController
             'idCategorie' => (string) $produit['idCategorie'],
             'prix'        => (string) $produit['prix'],
             'stock'       => (string) ($produit['stock'] ?? '0'),
+            'description' => (string) ($produit['description'] ?? ''),
+            'image'       => (string) ($produit['image'] ?? ''),
         ], []);
     }
 
-    public function modifier($id): void
+    public function modifier(string $id): void
     {
         if ($this->trouver($id) === null) {
             $this->introuvable();
@@ -108,13 +110,13 @@ class ProduitController
         try {
             if ($this->stockDisponible()) {
                 $this->executer(
-                    'UPDATE Product SET nom = ?, idCategorie = ?, prix = ?, stock = ? WHERE id = ?',
-                    [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix'], (int) $saisie['stock'], (int) $id]
+                    'UPDATE Product SET nom = ?, idCategorie = ?, prix = ?, stock = ?, description = ?, image = ? WHERE id = ?',
+                    [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix'], (int) $saisie['stock'], $saisie['description'], $saisie['image'], (int) $id]
                 );
             } else {
                 $this->executer(
-                    'UPDATE Product SET nom = ?, idCategorie = ?, prix = ? WHERE id = ?',
-                    [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix'], (int) $id]
+                    'UPDATE Product SET nom = ?, idCategorie = ?, prix = ?, description = ?, image = ? WHERE id = ?',
+                    [$saisie['nom'], (int) $saisie['idCategorie'], (float) $saisie['prix'], $saisie['description'], $saisie['image'], (int) $id]
                 );
             }
         } catch (\Throwable $e) {
@@ -129,7 +131,7 @@ class ProduitController
 
     // ---------- Suppression logique / corbeille ----------
 
-    public function supprimerForm($id): void
+    public function supprimerForm(string $id): void
     {
         $produit = $this->trouver($id);
         if ($produit === null) {
@@ -147,7 +149,7 @@ class ProduitController
         ]);
     }
 
-    public function supprimer($id): void
+    public function supprimer(string $id): void
     {
         if ($this->trouver($id) === null) {
             $this->introuvable();
@@ -182,7 +184,7 @@ class ProduitController
         ]);
     }
 
-    public function restaurer($id): void
+    public function restaurer(string $id): void
     {
         if (!$this->produitSoftDeleteDisponible()) {
             $this->session->set('flash_error', 'La corbeille est indisponible sur cette base de données.');
@@ -204,7 +206,7 @@ class ProduitController
 
     // ---------- Suppression définitive (administrateur) ----------
 
-    public function supprimerDefForm($id): void
+    public function supprimerDefForm(string $id): void
     {
         $produit = $this->trouver($id, true);
         if ($produit === null) {
@@ -215,7 +217,7 @@ class ProduitController
         $this->afficherDefinitif($produit, null);
     }
 
-    public function supprimerDef($id): void
+    public function supprimerDef(string $id): void
     {
         $produit = $this->trouver($id, true);
         if ($produit === null) {
@@ -275,6 +277,8 @@ class ProduitController
             'idCategorie' => trim((string) ($d['idCategorie'] ?? '')),
             'prix'        => str_replace(',', '.', trim((string) ($d['prix'] ?? ''))),
             'stock'       => trim((string) ($d['stock'] ?? '')),
+            'description' => trim((string) ($d['description'] ?? '')),
+            'image'       => trim((string) ($d['image'] ?? '')),
         ];
 
         $erreurs = [];
@@ -296,6 +300,14 @@ class ProduitController
 
         if (!ctype_digit($saisie['stock'])) {
             $erreurs['stock'] = 'Le stock doit être un entier supérieur ou égal à 0.';
+        }
+
+        if (mb_strlen($saisie['description']) > 255) {
+            $erreurs['description'] = 'La description est trop longue (255 caractères maximum).';
+        }
+
+        if ($saisie['image'] !== '' && (!preg_match('#^[A-Za-z0-9_./-]+$#', $saisie['image']) || strpos($saisie['image'], '..') !== false)) {
+            $erreurs['image'] = 'Chemin d\'image invalide (exemple : images/products/classic.jpg).';
         }
 
         return [$saisie, $erreurs];

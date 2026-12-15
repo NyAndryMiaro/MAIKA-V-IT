@@ -4,7 +4,9 @@ CREATE TABLE IF NOT EXISTS User (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
-    motdepasse TEXT NOT NULL
+    motdepasse TEXT NOT NULL,
+    actif INTEGER NOT NULL DEFAULT 1,
+    derniere_connexion TEXT
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_user_email ON User(email);
@@ -24,6 +26,7 @@ CREATE TABLE IF NOT EXISTS RoleUser (
 CREATE TABLE IF NOT EXISTS Category (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom TEXT NOT NULL,
+    description TEXT,
     UNIQUE (nom)
 );
 
@@ -33,6 +36,8 @@ CREATE TABLE IF NOT EXISTS Product (
     idCategorie INTEGER NOT NULL REFERENCES Category(id),
     prix REAL NOT NULL,
     stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
+    description TEXT,
+    image TEXT,
     deleted_at TEXT
 );
 
@@ -58,6 +63,29 @@ CREATE TABLE IF NOT EXISTS CommandeLine (
     idProduct INTEGER REFERENCES Product (id),
     quantite REAL NOT NULL,
     unit_price REAL NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS EtatDemande (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    libelle VARCHAR(100)
+);
+
+CREATE TABLE IF NOT EXISTS DemandeReinitialisation (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    idUser INTEGER REFERENCES User(id),
+    daty TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    idEtat INTEGER REFERENCES EtatDemande(id),
+    token_hash VARCHAR(255),
+    expires_at TIMESTAMP,
+    used_at TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS AuditLog (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    idUser INTEGER REFERENCES User(id),
+    action TEXT NOT NULL,
+    details TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS posts (

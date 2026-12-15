@@ -45,7 +45,7 @@ class CommandeController
 
     private const ROLES_GESTION = ['Gestionnaire', 'Administrateur'];
 
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var SimplePdo */
@@ -55,7 +55,7 @@ class CommandeController
     private $session;
 
     /**
-     * @param Engine<object> $app
+     * @param Engine $app
      */
     public function __construct(Engine $app, SimplePdo $db, Session $session)
     {
@@ -114,7 +114,7 @@ class CommandeController
 
     // ---------- Détail ----------
 
-    public function detail($id): void
+    public function detail(string $id): void
     {
         $commande = $this->chargerAutorise($id);
         if ($commande === null) {
@@ -185,7 +185,7 @@ class CommandeController
 
     // ---------- Modification des lignes (brouillon uniquement) ----------
 
-    public function modifierForm($id): void
+    public function modifierForm(string $id): void
     {
         $commande = $this->chargerAutorise($id);
         if ($commande === null) {
@@ -212,7 +212,7 @@ class CommandeController
         );
     }
 
-    public function modifier($id): void
+    public function modifier(string $id): void
     {
         $commande = $this->chargerAutorise($id);
         if ($commande === null) {
@@ -259,7 +259,7 @@ class CommandeController
 
     // ---------- Changement de statut (validation, livraison, annulation) ----------
 
-    public function changerStatut($id): void
+    public function changerStatut(string $id): void
     {
         $commande = $this->chargerAutorise($id);
         if ($commande === null) {

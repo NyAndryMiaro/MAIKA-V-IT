@@ -13,7 +13,7 @@ use flight\Session;
  */
 class RoleMiddleware
 {
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var Session */
@@ -23,7 +23,7 @@ class RoleMiddleware
     private $rolesAutorises;
 
     /**
-     * @param Engine<object> $app
+     * @param Engine $app
      * @param string[]       $rolesAutorises
      */
     public function __construct(Engine $app, Session $session, array $rolesAutorises)

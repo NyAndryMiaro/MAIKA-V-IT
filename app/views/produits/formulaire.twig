@@ -40,6 +40,18 @@
             {% if erreurs.stock is defined %}<p class="alert-error" role="alert">{{ erreurs.stock }}</p>{% endif %}
         </div>
 
+        <div class="field-group">
+            <label class="field-label" for="description">Description (carte)</label>
+            <textarea class="field-input" id="description" name="description" maxlength="255" placeholder="Steak grillé, cheddar, salade...">{{ produit.description|default('') }}</textarea>
+            {% if erreurs.description is defined %}<p class="alert-error" role="alert">{{ erreurs.description }}</p>{% endif %}
+        </div>
+
+        <div class="field-group">
+            <label class="field-label" for="image">Image (chemin dans public/, facultatif)</label>
+            <input class="field-input" type="text" id="image" name="image" value="{{ produit.image|default('') }}" placeholder="images/products/classic.jpg" maxlength="255">
+            {% if erreurs.image is defined %}<p class="alert-error" role="alert">{{ erreurs.image }}</p>{% endif %}
+        </div>
+
         <button class="submit-btn" type="submit">Enregistrer</button>
     </form>
 

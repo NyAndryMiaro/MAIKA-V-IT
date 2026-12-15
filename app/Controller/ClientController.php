@@ -17,7 +17,7 @@ class ClientController
     private const PAR_PAGE = 10;
     private const COLONNES = ['nom' => 'nom', 'email' => 'email', 'id' => 'id'];
 
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var SimplePdo */
@@ -30,7 +30,7 @@ class ClientController
     private $hasDeletedAt = null;
 
     /**
-     * @param Engine<object> $app
+     * @param Engine $app
      */
     public function __construct(Engine $app, SimplePdo $db, Session $session)
     {
@@ -96,7 +96,7 @@ class ClientController
 
     // ---------- Détail ----------
 
-    public function detail($id): void
+    public function detail(string $id): void
     {
         $client = $this->trouver($id);
         if ($client === null) {
@@ -138,7 +138,7 @@ class ClientController
 
     // ---------- Modification ----------
 
-    public function modifierForm($id): void
+    public function modifierForm(string $id): void
     {
         $client = $this->trouver($id);
         if ($client === null) {
@@ -150,7 +150,7 @@ class ClientController
             ['nom' => $client['nom'], 'email' => $client['email']], []);
     }
 
-    public function modifier($id): void
+    public function modifier(string $id): void
     {
         $client = $this->trouver($id);
         if ($client === null) {
@@ -181,7 +181,7 @@ class ClientController
 
     // ---------- Suppression logique (avec confirmation) ----------
 
-    public function supprimerForm($id): void
+    public function supprimerForm(string $id): void
     {
         $client = $this->trouver($id);
         if ($client === null) {
@@ -199,7 +199,7 @@ class ClientController
         ]);
     }
 
-    public function supprimer($id): void
+    public function supprimer(string $id): void
     {
         if ($this->trouver($id) === null) {
             $this->introuvable();
@@ -218,7 +218,7 @@ class ClientController
         $this->app->redirect('/clients');
     }
 
-    public function restaurer($id): void
+    public function restaurer(string $id): void
     {
         if (!$this->clientSoftDeleteDisponible()) {
             $this->session->set('flash_error', 'La corbeille est indisponible sur cette base de données.');
@@ -240,7 +240,7 @@ class ClientController
 
     // ---------- Suppression définitive (administrateur) ----------
 
-    public function supprimerDefForm($id): void
+    public function supprimerDefForm(string $id): void
     {
         $client = $this->trouver($id, true);
         if ($client === null) {
@@ -251,7 +251,7 @@ class ClientController
         $this->afficherDefinitif($client, null);
     }
 
-    public function supprimerDef($id): void
+    public function supprimerDef(string $id): void
     {
         $client = $this->trouver($id, true);
         if ($client === null) {

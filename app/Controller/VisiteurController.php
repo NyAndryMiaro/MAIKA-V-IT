@@ -21,14 +21,14 @@ class VisiteurController
         'stock'     => 'p.stock',
     ];
 
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var SimplePdo */
     private $db;
 
     /**
-     * @param Engine<object> $app
+     * @param Engine $app
      */
     public function __construct(Engine $app, SimplePdo $db)
     {

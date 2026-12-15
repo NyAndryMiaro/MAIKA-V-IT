@@ -1,54 +1,116 @@
 {% extends 'layout.twig' %}
 {% set fil = [{label: 'Accueil', url: ''}, {label: 'Tableau de bord'}] %}
 
-{% block title %}Tableau de bord{% endblock %}
+{% block title %}Tableau de bord — Maika V'IT{% endblock %}
 
 {% block body %}
-<div class="auth-card">
-    <span class="eyebrow-badge">GESTION</span>
-    <h1 class="auth-title">Tableau de bord</h1>
-
-    <form class="filtres" method="get" action="{{ base_url }}dashboard">
-        <label class="field-label" for="jours">Période</label>
-        <select class="field-input" id="jours" name="jours" data-autosubmit>
-            {% for j, libelle in periodes %}
-                <option value="{{ j }}" {{ j == jours ? 'selected' : '' }}>{{ libelle }}</option>
-            {% endfor %}
-        </select>
-        <button class="btn-secondaire" type="submit">Afficher</button>
-    </form>
-
-    <div class="cartes">
-        <div class="carte">
-            <span class="muted">Commandes du jour</span>
-            <strong>{{ du_jour }}</strong>
-            <a href="{{ base_url }}commandes?date_debut={{ aujourdhui }}&amp;date_fin={{ aujourdhui }}">Voir la liste</a>
-        </div>
-        <div class="carte">
-            <span class="muted">Chiffre d'affaires ({{ ca_nb }} commandes validées ou livrées)</span>
-            <strong>{{ ca|number_format(2, ',', ' ') }}</strong>
-            <a href="{{ base_url }}commandes?statut=ca&amp;date_debut={{ debut }}&amp;date_fin={{ aujourdhui }}">Voir la liste</a>
-        </div>
-        <div class="carte">
-            <span class="muted">Commandes en attente</span>
-            <strong>{{ attente }}</strong>
-            <a href="{{ base_url }}commandes?statut=attente&amp;date_debut={{ debut }}&amp;date_fin={{ aujourdhui }}">Voir la liste</a>
+<div class="page-head">
+    <div class="page-title-wrap">
+        <span class="page-num">01</span>
+        <div>
+            <h1 class="page-title">Tableau de bord de la gargote</h1>
+            <p class="page-sub">Vue d'ensemble de l'activité du jour, des ventes et de la performance des plats</p>
         </div>
     </div>
+    <a class="btn-accent" href="{{ base_url }}commandes?statut=attente">Suivre les commandes en cours →</a>
+</div>
+<hr class="section-rule">
 
-    <h2>Évolution du chiffre d'affaires par jour</h2>
-    <svg viewBox="0 0 {{ graphique.w }} {{ graphique.h }}" width="100%" role="img"
-         aria-label="Courbe du chiffre d'affaires par jour sur {{ jours }} jours">
-        <line x1="{{ graphique.l }}" y1="{{ graphique.h - graphique.b }}" x2="{{ graphique.w - graphique.r }}" y2="{{ graphique.h - graphique.b }}" stroke="currentColor" stroke-opacity="0.4"/>
-        <line x1="{{ graphique.l }}" y1="{{ graphique.t }}" x2="{{ graphique.l }}" y2="{{ graphique.h - graphique.b }}" stroke="currentColor" stroke-opacity="0.4"/>
-        <text x="4" y="{{ graphique.t + 4 }}" font-size="11" fill="currentColor">{{ graphique.max|number_format(0, ',', ' ') }}</text>
-        <text x="4" y="{{ graphique.h - graphique.b }}" font-size="11" fill="currentColor">0</text>
-        <polyline points="{{ graphique.polyline }}" fill="none" stroke="#3d8bfd" stroke-width="2"/>
-        {% for p in graphique.points %}
-            <circle cx="{{ p.x }}" cy="{{ p.y }}" r="3" fill="#3d8bfd"><title>{{ p.jour }} : {{ p.ca|number_format(2, ',', ' ') }}</title></circle>
-        {% endfor %}
-        <text x="{{ graphique.l }}" y="{{ graphique.h - 8 }}" font-size="11" fill="currentColor">{{ debut }}</text>
-        <text x="{{ graphique.w - graphique.r }}" y="{{ graphique.h - 8 }}" font-size="11" text-anchor="end" fill="currentColor">{{ aujourdhui }}</text>
-    </svg>
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Chiffre d'affaires (jour)</div>
+        <div class="kpi-value">{{ ca_jour|number_format(0, ',', ' ') }} Ar</div>
+        {% if delta_ca_jour is not null %}
+            <div class="kpi-delta {{ delta_ca_jour < 0 ? 'neutral' : '' }}">
+                {{ delta_ca_jour >= 0 ? '+' : '' }}{{ delta_ca_jour|number_format(1, ',', ' ') }} % par rapport à hier
+            </div>
+        {% else %}
+            <div class="kpi-delta neutral">Aucune vente hier</div>
+        {% endif %}
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Commandes du jour</div>
+        <div class="kpi-value">{{ du_jour }}</div>
+        <div class="kpi-delta neutral">{{ en_cours }} en cours de service</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Panier moyen</div>
+        <div class="kpi-value">{{ panier_moyen|number_format(0, ',', ' ') }} Ar</div>
+        {% if delta_panier is not null %}
+            <div class="kpi-delta {{ delta_panier < 0 ? 'neutral' : '' }}">
+                {{ delta_panier >= 0 ? '+' : '' }}{{ delta_panier|number_format(1, ',', ' ') }} % sur {{ jours }} jours
+            </div>
+        {% else %}
+            <div class="kpi-delta neutral">Sur {{ jours }} jours</div>
+        {% endif %}
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Plat le plus commandé</div>
+        <div class="kpi-value" style="font-size:20px">{{ top_produit }}</div>
+        <div class="kpi-delta neutral">{{ top_produit_qte }} portion(s) vendue(s) aujourd'hui</div>
+    </div>
+</div>
+
+<div class="dash-grid">
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <h2 class="panel-title">
+                    {% if jours == 7 %}Recettes hebdomadaires (7 derniers jours){% else %}Recettes sur {{ jours }} jours{% endif %}
+                </h2>
+                <span class="panel-sub">Total sur la période : {{ total_periode|number_format(0, ',', ' ') }} Ar</span>
+            </div>
+            <form class="filtres" method="get" action="{{ base_url }}dashboard" style="margin:0">
+                <label class="field-label" for="jours">Période</label>
+                <select class="field-input" id="jours" name="jours" data-autosubmit style="min-width:150px">
+                    {% for j, libelle in periodes %}
+                        <option value="{{ j }}" {{ j == jours ? 'selected' : '' }}>{{ libelle }}</option>
+                    {% endfor %}
+                </select>
+                <noscript><button class="btn-secondaire btn-sm" type="submit">Afficher</button></noscript>
+            </form>
+        </div>
+
+        <svg class="chart-svg" viewBox="0 0 {{ graphique.w }} {{ graphique.h }}" role="img"
+             aria-label="Recettes par jour sur {{ jours }} jours, total {{ total_periode|number_format(0, ',', ' ') }} Ar">
+            <line x1="{{ graphique.left }}" y1="{{ graphique.h - graphique.bottom }}" x2="{{ graphique.w - graphique.right }}" y2="{{ graphique.h - graphique.bottom }}" stroke="#D9CEC2" stroke-width="1"/>
+            {% for b in graphique.bars %}
+                <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="4"
+                      fill="{{ b.aujourdhui ? '#7A231E' : '#D99A35' }}">
+                    <title>{{ b.jour }} : {{ b.ca|number_format(0, ',', ' ') }} Ar</title>
+                </rect>
+                <text x="{{ b.cx }}" y="{{ b.y - 7 }}" text-anchor="middle" font-size="11" font-weight="600" fill="#5B4A42">
+                    {{ b.ca > 0 ? (b.ca|number_format(0, ',', ' ')) ~ ' Ar' : '' }}
+                </text>
+                <text x="{{ b.cx }}" y="{{ graphique.h - 12 }}" text-anchor="middle" font-size="11" font-weight="700" fill="{{ b.aujourdhui ? '#3B1F14' : '#75665F' }}">{{ b.label }}</text>
+            {% endfor %}
+        </svg>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 class="panel-title">Classement des ventes du jour</h2>
+            <span class="panel-sub">Par quantité</span>
+        </div>
+
+        {% if classement is empty %}
+            <div class="empty-state">
+                <strong>Aucune vente aujourd'hui.</strong>
+                <p>Les plats vendus apparaîtront dans ce classement.</p>
+            </div>
+        {% else %}
+            <div class="rank-list">
+                {% for item in classement %}
+                    <div class="rank-item">
+                        <div class="rank-info">
+                            <span class="rank-name">{{ loop.index }}. {{ item.nom }}</span>
+                            <span class="rank-cat">{{ item.categorie_nom|default('Sans catégorie') }} · {{ item.prix|number_format(0, ',', ' ') }} Ar</span>
+                        </div>
+                        <span class="{{ loop.index is odd ? 'pill-green' : 'pill-blue' }}">{{ item.q }} vendu(s)</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
 </div>
 {% endblock %}

@@ -13,7 +13,7 @@ class ProfilController
 {
     use Requetes;
 
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var SimplePdo */
@@ -23,7 +23,7 @@ class ProfilController
     private $session;
 
     /**
-     * @param Engine<object> $app
+     * @param Engine $app
      */
     public function __construct(Engine $app, SimplePdo $db, Session $session)
     {

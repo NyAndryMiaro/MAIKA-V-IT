@@ -1,24 +1,45 @@
 {% extends 'layout.twig' %}
-{% set fil = [{label: 'Accueil', url: ''}, {label: 'Produits', url: 'visiteur/product/liste'}, {label: product.nom}] %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Carte', url: 'visiteur/product/liste'}, {label: product.nom}] %}
 
-{% block title %}{{ product.nom }}{% endblock %}
+{% block title %}{{ product.nom }} — Maika V'IT{% endblock %}
 
 {% block body %}
-<div class="auth-card">
-    <span class="eyebrow-badge">CATALOGUE</span>
-    <h1 class="auth-title">Détail du produit</h1>
-    <ul>
-        <li>ID : {{ product.id }}</li>
-        <li>Nom : {{ product.nom }}</li>
-        <li>Catégorie : {{ categorie|default('Non renseignée') }}</li>
-        <li>Prix : {{ product.prix|number_format(2, ',', ' ') }}</li>
-        <li>Stock : {{ product.stock }}</li>
-    </ul>
-    {% if auth.role == 'Gestionnaire' or auth.role == 'Administrateur' %}
-        <p class="actions">
-            <a class="btn" href="{{ base_url }}produits/{{ product.id }}/modifier">Modifier</a>
-            <a class="btn-danger" href="{{ base_url }}produits/{{ product.id }}/supprimer">Mettre à la corbeille</a>
-        </p>
-    {% endif %}
+<div class="panier-layout">
+    <section class="panel">
+        {% if product.image %}
+            <img src="{{ base_url }}{{ product.image }}" alt="{{ product.nom }}" style="width:100%;border-radius:12px;margin-bottom:14px">
+        {% endif %}
+        <div class="line-title-row" style="margin-bottom:6px">
+            <span class="eyebrow-badge" style="margin:0">Carte</span>
+            {% if categorie %}<span class="badge badge-panier">{{ categorie }}</span>{% endif %}
+        </div>
+        <h1 class="auth-title">{{ product.nom }}</h1>
+        <p class="auth-subtitle">{{ product.description|default('') }}</p>
+        <p style="font-size:22px;font-weight:800;color:var(--brand)">{{ product.prix|number_format(0, ',', ' ') }} Ar</p>
+        <p class="muted">Stock disponible : {{ product.stock }}</p>
+
+        <div class="actions" style="margin-top:14px">
+            {% if auth.role == 'Utilisateur' %}
+                <form action="{{ base_url }}panier/ajouter" method="post" class="inline-form">
+                    <input type="hidden" name="idProduct" value="{{ product.id }}">
+                    <input type="hidden" name="retour" value="panier">
+                    <button class="btn-accent" type="submit">+ Ajouter au panier</button>
+                </form>
+            {% endif %}
+            {% if auth.role == 'Gestionnaire' or auth.role == 'Administrateur' %}
+                <a class="btn-primary" href="{{ base_url }}produits/{{ product.id }}/modifier">Modifier</a>
+                <a class="btn-danger" href="{{ base_url }}produits/{{ product.id }}/supprimer">Mettre à la corbeille</a>
+            {% endif %}
+            <a class="btn-secondaire" href="{{ base_url }}">← Retour à la carte</a>
+        </div>
+    </section>
+
+    <aside class="side-card">
+        <h2 class="side-title">Fiche produit</h2>
+        <div class="side-row" style="margin-top:8px"><span>Identifiant</span><strong>#{{ product.id }}</strong></div>
+        <div class="side-row"><span>Catégorie</span><strong>{{ categorie|default('Non renseignée') }}</strong></div>
+        <div class="side-row"><span>Prix</span><strong>{{ product.prix|number_format(0, ',', ' ') }} Ar</strong></div>
+        <div class="side-row"><span>Stock</span><strong>{{ product.stock }}</strong></div>
+    </aside>
 </div>
 {% endblock %}

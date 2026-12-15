@@ -1,0 +1,95 @@
+{% extends 'layout.twig' %}
+{% set fil = [{label: 'Accueil', url: ''}, {label: 'Comptes & Rôles', url: 'admin/comptes'}, {label: "Journal d'audit"}] %}
+
+{% block title %}Journal d'audit — Maika V'IT{% endblock %}
+
+{% block body %}
+{% set action_libelles = {
+    'connexion': 'Connexion réussie',
+    'connexion_echec': 'Échec de connexion',
+    'commande_envoyee': 'Commande envoyée',
+    'creation_compte': 'Création de compte',
+    'changement_role': 'Changement de rôle',
+    'activation_compte': 'Activation de compte',
+    'desactivation_compte': 'Désactivation de compte',
+    'reinitialisation_mot_de_passe': 'Réinitialisation de mot de passe'
+} %}
+
+<div class="page-head">
+    <div class="page-title-wrap">
+        <span class="page-num">03</span>
+        <div>
+            <h1 class="page-title">Journal d'audit</h1>
+            <p class="page-sub">Actions sensibles enregistrées : connexions, rôles, comptes et commandes</p>
+        </div>
+    </div>
+</div>
+<hr class="section-rule">
+
+<div class="admin-panel">
+    <div class="admin-panel-inner">
+        <a class="admin-tab" href="{{ base_url }}admin/comptes">Comptes &amp; Rôles</a>
+        <a class="admin-tab" href="{{ base_url }}admin/droits">Droits &amp; Sécurité</a>
+        <a class="admin-tab active" href="{{ base_url }}admin/journal">Journal d'audit</a>
+    </div>
+</div>
+
+<form class="filtres" method="get" action="{{ base_url }}admin/journal">
+    <label class="field-label" for="action">Action</label>
+    <select class="field-input" id="action" name="action" data-autosubmit>
+        <option value="">Toutes les actions</option>
+        {% for a in actions %}
+            <option value="{{ a }}" {{ action == a ? 'selected' : '' }}>{{ action_libelles[a]|default(a) }}</option>
+        {% endfor %}
+    </select>
+    <noscript><button class="btn-secondaire btn-sm" type="submit">Filtrer</button></noscript>
+    {% if action %}<a href="{{ base_url }}admin/journal">Réinitialiser</a>{% endif %}
+    <span class="muted" style="margin-left:auto">{{ total }} entrée(s)</span>
+</form>
+
+{% if lignes is empty %}
+    <div class="empty-state">
+        <strong>Aucune action enregistrée.</strong>
+        <p>{% if action %}Essayez une autre action ou <a href="{{ base_url }}admin/journal">affichez tout le journal</a>.{% else %}Les actions sensibles apparaîtront ici.{% endif %}</p>
+    </div>
+{% else %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Utilisateur</th>
+                    <th>Action</th>
+                    <th>Détails</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in lignes %}
+                    <tr>
+                        <td class="muted">{{ l.created_at }}</td>
+                        <td>{{ l.user_nom|default('—') }}</td>
+                        <td>
+                            <span class="pill-amber">{{ action_libelles[l.action]|default(l.action) }}</span>
+                        </td>
+                        <td>{{ l.details|default('—') }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <p style="margin-top:12px">
+        {% if page > 1 %}
+            <a href="{{ base_url }}admin/journal?{{ (query|merge({page: page - 1}))|url_encode }}">← Précédent</a>
+        {% else %}
+            <span class="muted">← Précédent</span>
+        {% endif %}
+        · Page {{ page }} ·
+        {% if has_next %}
+            <a href="{{ base_url }}admin/journal?{{ (query|merge({page: page + 1}))|url_encode }}">Suivant →</a>
+        {% else %}
+            <span class="muted">Suivant →</span>
+        {% endif %}
+    </p>
+{% endif %}
+{% endblock %}

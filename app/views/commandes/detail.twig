@@ -1,64 +1,69 @@
 {% extends 'layout.twig' %}
+{% set current_page = 'commandes' %}
 
-{% block title %}Commande n° {{ commande.id }}{% endblock %}
+{% block title %}Commande n° {{ commande.id }} — Maika V'IT{% endblock %}
 
 {% block body %}
-<div class="auth-card">
-    <p class="muted"><a href="{{ base_url }}commandes">← Retour aux commandes</a></p>
-    <span class="eyebrow-badge">COMMANDE N° {{ commande.id }}</span>
-    <h1 class="auth-title">Détail de la commande</h1>
-
-    <ul>
-        <li>Date : {{ commande.date }}</li>
-        <li>Statut : <strong>{{ statuts[commande.statut] }}</strong></li>
-        <li>Client :
-            {% if commande.client_nom %}
-                {{ commande.client_nom }} ({{ commande.client_email }})
-            {% else %}
-                Non renseigné
-            {% endif %}
-        </li>
-        {% if gestion %}<li>Créée par : {{ commande.user_nom|default('—') }}</li>{% endif %}
-    </ul>
-
-    <table>
-        <thead>
-            <tr>
-                <th>Produit</th>
-                <th>Quantité</th>
-                <th>Prix unitaire</th>
-                <th>Sous-total</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for l in lignes %}
-                <tr>
-                    <td>{{ l.produit_nom }}</td>
-                    <td>{{ l.quantite }}</td>
-                    <td>{{ l.unit_price|number_format(2, ',', ' ') }}</td>
-                    <td>{{ l.sous_total|number_format(2, ',', ' ') }}</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-        <tfoot>
-            <tr>
-                <td colspan="3"><strong>Total</strong></td>
-                <td><strong>{{ commande.total|number_format(2, ',', ' ') }}</strong></td>
-            </tr>
-        </tfoot>
-    </table>
-
-    <div class="actions">
-        {% if commande.statut == 'draft' %}
-            <a href="{{ base_url }}commandes/{{ commande.id }}/modifier">Modifier les lignes</a>
-        {% endif %}
-
-        {% for a in actions %}
-            <form class="inline-form" action="{{ base_url }}commandes/{{ commande.id }}/statut" method="post">
-                <input type="hidden" name="statut" value="{{ a.statut }}">
-                <button class="submit-btn" type="submit">{{ a.libelle }}</button>
-            </form>
-        {% endfor %}
+{% set statut_badges = {'draft': 'badge-panier', 'validated': 'badge-cuisine', 'delivered': 'badge-servi', 'cancelled': 'badge-annule'} %}
+<div class="panier-top">
+    <div class="panier-title-row">
+        <a class="btn-secondaire btn-sm" href="{{ base_url }}commandes">← Retour aux commandes</a>
+        <div>
+            <h1 class="panier-title">Commande n° {{ commande.id }}</h1>
+            <p class="panier-sub">{{ commande.date }} · Client : {{ commande.client_nom|default('Non renseigné') }}{% if commande.client_email %} ({{ commande.client_email }}){% endif %}</p>
+        </div>
     </div>
+    <span class="badge {{ statut_badges[commande.statut] }}" style="padding:8px 14px;font-size:12px">État : {{ statuts[commande.statut] }}</span>
+</div>
+<hr class="section-rule">
+
+<div class="panier-layout">
+    <section aria-label="Plats commandés">
+        {% for l in lignes %}
+            <article class="line-card">
+                <div class="line-thumb" aria-hidden="true" style="display:flex;align-items:center;justify-content:center;background:#FBF1E3;font-weight:800;color:var(--brand)">{{ l.quantite }}×</div>
+                <div class="line-info">
+                    <div class="line-title-row">
+                        <span class="line-name">{{ l.produit_nom }}</span>
+                        <span class="badge {{ statut_badges[commande.statut] }}">
+                            {{ commande.statut == 'draft' ? 'En panier' : (commande.statut == 'validated' ? 'En cuisine' : (commande.statut == 'delivered' ? 'Servi' : 'Annulée')) }}
+                        </span>
+                    </div>
+                    <div class="line-meta">Prix unitaire : {{ l.unit_price|number_format(0, ',', ' ') }} Ar · Quantité : {{ l.quantite }}</div>
+                </div>
+                <div class="line-right">
+                    <div class="line-total">{{ l.sous_total|number_format(0, ',', ' ') }} Ar</div>
+                </div>
+            </article>
+        {% else %}
+            <div class="empty-state"><strong>Aucune ligne dans cette commande.</strong></div>
+        {% endfor %}
+
+        <div class="actions" style="margin-top:14px">
+            {% if commande.statut == 'draft' %}
+                <a class="btn-secondaire" href="{{ base_url }}commandes/{{ commande.id }}/modifier">Modifier les lignes</a>
+            {% endif %}
+            {% for a in actions %}
+                <form class="inline-form" action="{{ base_url }}commandes/{{ commande.id }}/statut" method="post">
+                    <input type="hidden" name="statut" value="{{ a.statut }}">
+                    <button class="{{ a.statut == 'cancelled' ? 'btn-danger' : 'btn-primary' }}" type="submit">{{ a.libelle }}</button>
+                </form>
+            {% endfor %}
+        </div>
+    </section>
+
+    <aside class="side-card">
+        <div class="side-head">
+            <h2 class="side-title">Résumé</h2>
+            <span class="ref-pill">#CMD-{{ '%03d'|format(commande.id) }}</span>
+        </div>
+        <div class="side-row"><span>Créée par</span><strong>{{ commande.user_nom|default('—') }}</strong></div>
+        <div class="side-row"><span>Statut</span><strong>{{ statuts[commande.statut] }}</strong></div>
+        <div class="side-row"><span>Nombre de lignes</span><strong>{{ lignes|length }}</strong></div>
+        <div class="side-total-row">
+            <span>Total</span>
+            <span class="amount">{{ commande.total|number_format(0, ',', ' ') }} Ar</span>
+        </div>
+    </aside>
 </div>
 {% endblock %}
