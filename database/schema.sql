@@ -79,6 +79,18 @@ CREATE TABLE IF NOT EXISTS Commande (
     total REAL
 );
 
+CREATE TABLE IF NOT EXISTS CommandeStatutHistorique (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    idCommande INTEGER NOT NULL,
+    ancienStatut TEXT DEFAULT NULL,
+    nouveauStatut TEXT NOT NULL,
+    idUser INTEGER DEFAULT NULL,
+    dateChangement TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_commande_statut_historique_order_date
+    ON CommandeStatutHistorique(idCommande, dateChangement, id);
+
 CREATE TABLE IF NOT EXISTS CommandeLine (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     idOrder INTEGER REFERENCES Commande(id),

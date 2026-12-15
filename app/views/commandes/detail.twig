@@ -55,10 +55,32 @@
 
         {% for a in actions %}
             <form class="inline-form" action="{{ base_url }}commandes/{{ commande.id }}/statut" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <input type="hidden" name="statut" value="{{ a.statut }}">
                 <button class="submit-btn" type="submit">{{ a.libelle }}</button>
             </form>
         {% endfor %}
     </div>
+
+    <h2>Historique des statuts</h2>
+    {% if historique_statuts is empty %}
+        <p>Aucun historique disponible.</p>
+    {% else %}
+        <ol>
+            {% for evenement in historique_statuts %}
+                <li>
+                    <time datetime="{{ evenement.dateChangement }}">{{ evenement.dateChangement }} UTC</time>
+                    —
+                    {% if evenement.ancienStatut is empty %}
+                        État initial : <strong>{{ statuts[evenement.nouveauStatut]|default(evenement.nouveauStatut) }}</strong>
+                    {% else %}
+                        {{ statuts[evenement.ancienStatut]|default(evenement.ancienStatut) }}
+                        → <strong>{{ statuts[evenement.nouveauStatut]|default(evenement.nouveauStatut) }}</strong>
+                    {% endif %}
+                    <span class="muted">par {{ evenement.user_nom|default('Système') }}</span>
+                </li>
+            {% endfor %}
+        </ol>
+    {% endif %}
 </div>
 {% endblock %}

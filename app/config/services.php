@@ -4,7 +4,7 @@
  * Services + Dice DI wiring.
  *
  * Bootstrap (web) provides:
- *   @var \flight\Engine<object> $app
+ *   @var \flight\Engine        $app
  *   @var \App\Utils\Config      $config
  *   @var string                 $projectRoot
  *   @var string                 $ds
@@ -17,6 +17,7 @@
 use App\Utils\Config;
 use App\Utils\Csrf;
 use App\Utils\AuditLogService;
+use App\Utils\CommandeStatutService;
 use App\Utils\DatabaseFactory;
 use Dice\Dice;
 use flight\database\SimplePdo;
@@ -57,9 +58,11 @@ if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExten
 // ---------------------------------------------------------------------------
 $db = null;
 $auditLog = null;
+$commandeStatutService = null;
 if (DatabaseFactory::isEnabled($config)) {
     $db = DatabaseFactory::create($config);
     $auditLog = new AuditLogService($db);
+    $commandeStatutService = new CommandeStatutService($db);
     // Optional Flight::db() for ecosystem code; app layer should inject SimplePdo
     $app->map('db', function () use ($db) {
         return $db;
@@ -148,6 +151,9 @@ if ($db instanceof SimplePdo) {
 if ($auditLog instanceof AuditLogService) {
     $substitutions[AuditLogService::class] = $auditLog;
 }
+if ($commandeStatutService instanceof CommandeStatutService) {
+    $substitutions[CommandeStatutService::class] = $commandeStatutService;
+}
 
 $container = $container->addRule('*', [
     'substitutions' => $substitutions,
@@ -162,6 +168,9 @@ if ($db instanceof SimplePdo) {
 }
 if ($auditLog instanceof AuditLogService) {
     $container = $container->addRule(AuditLogService::class, ['shared' => true]);
+}
+if ($commandeStatutService instanceof CommandeStatutService) {
+    $container = $container->addRule(CommandeStatutService::class, ['shared' => true]);
 }
 
 $app->registerContainerHandler(function ($class, $params) use ($container) {

@@ -17,9 +17,12 @@ use App\Middleware\AuthMiddleware;
 use App\Middleware\GestionMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
+use App\Utils\Config;
 use flight\net\Router;
 
-$router->group('', function (Router $router) use ($config, $app) {
+/** @var Router $router */
+/** @var Config $config */
+$router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
     $router->get('/home', [HomeController::class, 'index']);
 

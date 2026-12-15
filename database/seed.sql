@@ -5,12 +5,12 @@ INSERT INTO Role (nom) VALUES
 ('Gestionnaire'),
 ('Administrateur');
 
-INSERT INTO User (nom, email, motdepasse) VALUES
-('Rakoto Andry', 'andry.rakoto@example.mg', 'hashed_pass_admin_01'),
-('Rasoa Miora', 'miora.rasoa@example.mg', 'hashed_pass_caissier_02'),
-('Rabe Toky', 'toky.rabe@example.mg', 'hashed_pass_caissier_03'),
-('Alice', 'alice@exemple.com', '$2y$12$Xh8XdzJxutug1xyxuKgnQue9lgmoBd7X/hIKl8HzEymnsAYzLWIoi'),
-('Bob', 'bob@exemple.com', '$2y$12$gBAleLuXZeajharFiv/0PuLSz0yl8d9Xur.BwWUPbsrLbb83nZXRS');
+INSERT INTO User (nom, email, motdepasse, email_verified_at) VALUES
+('Rakoto Andry', 'andry.rakoto@example.mg', 'hashed_pass_admin_01', NULL),
+('Rasoa Miora', 'miora.rasoa@example.mg', 'hashed_pass_caissier_02', NULL),
+('Rabe Toky', 'toky.rabe@example.mg', 'hashed_pass_caissier_03', NULL),
+('Alice', 'alice@exemple.com', '$2y$12$Xh8XdzJxutug1xyxuKgnQue9lgmoBd7X/hIKl8HzEymnsAYzLWIoi', NULL),
+('Bob', 'bob@exemple.com', '$2y$12$gBAleLuXZeajharFiv/0PuLSz0yl8d9Xur.BwWUPbsrLbb83nZXRS', CURRENT_TIMESTAMP);
 
 INSERT INTO RoleUser (idUser, idRole) VALUES
 (1, 1),
@@ -60,6 +60,14 @@ SET total = (
     SELECT COALESCE(SUM(unit_price * quantite), 0)
     FROM CommandeLine
     WHERE idOrder = Commande.id
+);
+
+INSERT INTO CommandeStatutHistorique (idCommande, ancienStatut, nouveauStatut, idUser, dateChangement)
+SELECT c.id, NULL, c.statut, c.idUser, COALESCE(c.date, CURRENT_TIMESTAMP)
+FROM Commande c
+WHERE NOT EXISTS (
+    SELECT 1 FROM CommandeStatutHistorique h
+    WHERE h.idCommande = c.id AND h.ancienStatut IS NULL AND h.nouveauStatut = c.statut
 );
 
 INSERT INTO posts (title, content, created_at, updated_at) VALUES

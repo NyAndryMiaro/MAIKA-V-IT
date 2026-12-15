@@ -168,6 +168,10 @@ Configurez `APP_URL` avec l’origine publique du site (par exemple `https://exe
 
 Les échecs de connexion, suppressions/restaurations de clients et produits, ainsi que les attributions/changements de rôle sont journalisés dans `AuditLog`. La consultation et la gestion des rôles sont réservées aux administrateurs (`/admin/journal`, `/admin/utilisateurs`). Le journal est filtrable par action, utilisateur et date, et paginé côté serveur. Les détails sont limités à des codes d’action, identifiants et noms de rôle autorisés — aucun mot de passe, e-mail tenté, jeton ou cookie n’est enregistré. Appliquez les migrations avec `php runway migrate`.
 
+### Historique des statuts de commande
+
+Les commandes démarrent en `draft`; le propriétaire peut les valider, et les rôles Gestionnaire/Administrateur peuvent ensuite les livrer ou les annuler. Les statuts terminaux ne peuvent plus changer. L’historique est horodaté en UTC, affiché dans le détail de la commande et initialisé avec l’état connu des commandes déjà présentes. Le compte de démonstration Bob (`bob@exemple.com`) est marqué vérifié par seed/migration pour faciliter les essais; ce n’est pas une preuve de possession de cette boîte e-mail.
+
 ### Useful commands
 
 | Command | Purpose |

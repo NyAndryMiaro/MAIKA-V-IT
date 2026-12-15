@@ -14,7 +14,7 @@ class DashboardController
 
     private const PERIODES = [7 => '7 derniers jours', 30 => '30 derniers jours', 90 => '90 derniers jours'];
 
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var SimplePdo */
@@ -24,7 +24,7 @@ class DashboardController
     private $hasCommandeStatut = null;
 
     /**
-     * @param Engine<object> $app
+    * @param Engine $app
      */
     public function __construct(Engine $app, SimplePdo $db)
     {

@@ -95,6 +95,7 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 - Record only stable action codes, internal identifiers, and explicitly allow-listed metadata.
 - Never persist passwords, e-mail addresses from login attempts, CSRF/email tokens, cookies, or raw request data.
 - Keep audit rows independent from deletable business rows so the history survives permanent deletion.
+- Order status changes must be validated server-side and written with the actor and old/new states in the same transaction as the order update.
 
 ---
 

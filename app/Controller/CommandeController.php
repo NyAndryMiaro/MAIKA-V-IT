@@ -12,6 +12,8 @@ use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
 use App\Utils\CommandeFiltre;
+use App\Utils\CommandeStatutService;
+use App\Utils\Csrf;
 use App\Utils\ListeParams;
 use App\Utils\Requetes;
 use PDO;
@@ -29,14 +31,6 @@ class CommandeController
         'cancelled' => 'Annulée',
     ];
 
-    /** Changements de statut possibles depuis chaque statut */
-    private const TRANSITIONS = [
-        'draft'     => ['validated', 'cancelled'],
-        'validated' => ['delivered', 'cancelled'],
-        'delivered' => [],
-        'cancelled' => [],
-    ];
-
     private const LIBELLES_ACTIONS = [
         'validated' => 'Valider la commande',
         'delivered' => 'Marquer comme livrée',
@@ -45,7 +39,7 @@ class CommandeController
 
     private const ROLES_GESTION = ['Gestionnaire', 'Administrateur'];
 
-    /** @var Engine<object> */
+    /** @var Engine */
     private $app;
 
     /** @var SimplePdo */
@@ -54,14 +48,18 @@ class CommandeController
     /** @var Session */
     private $session;
 
+    /** @var CommandeStatutService */
+    private $statutService;
+
     /**
-     * @param Engine<object> $app
+    * @param Engine $app
      */
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(Engine $app, SimplePdo $db, Session $session, CommandeStatutService $statutService)
     {
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
+        $this->statutService = $statutService;
     }
 
     // ---------- Liste ----------
@@ -114,6 +112,7 @@ class CommandeController
 
     // ---------- Détail ----------
 
+    /** @param mixed $id */
     public function detail($id): void
     {
         $commande = $this->chargerAutorise($id);
@@ -132,6 +131,7 @@ class CommandeController
             'statuts'  => self::STATUTS,
             'actions'  => $actions,
             'gestion'  => $this->estGestionnaire(),
+            'historique_statuts' => $this->statutService->historique((int) $commande['id']),
         ]);
     }
 
@@ -166,6 +166,7 @@ class CommandeController
             $commande->insert();
 
             $idCommande = (int) $commande->id;
+            $this->statutService->enregistrerEtatInitial($idCommande, 'draft', $this->userId());
             $this->enregistrerLignes($idCommande, $saisie['lignes']);
             $this->recalculerTotal($idCommande);
 
@@ -185,6 +186,7 @@ class CommandeController
 
     // ---------- Modification des lignes (brouillon uniquement) ----------
 
+    /** @param mixed $id */
     public function modifierForm($id): void
     {
         $commande = $this->chargerAutorise($id);
@@ -212,6 +214,7 @@ class CommandeController
         );
     }
 
+    /** @param mixed $id */
     public function modifier($id): void
     {
         $commande = $this->chargerAutorise($id);
@@ -259,21 +262,31 @@ class CommandeController
 
     // ---------- Changement de statut (validation, livraison, annulation) ----------
 
+    /** @param mixed $id */
     public function changerStatut($id): void
     {
+        $data = $this->app->request()->data;
+        if (!Csrf::isValid($this->session, $data['csrf_token'] ?? null)) {
+            $this->refuser(403, 'Le formulaire a expiré. Veuillez réessayer.');
+            return;
+        }
+
         $commande = $this->chargerAutorise($id);
         if ($commande === null) {
             return;
         }
 
-        $cible = (string) ($this->app->request()->data['statut'] ?? '');
-
-        if (!in_array($cible, $this->transitionsPermises($commande), true)) {
-            $this->refuser(403, 'Ce changement de statut n\'est pas autorisé pour votre rôle ou pour l\'état actuel de la commande.');
+        $cible = (string) ($data['statut'] ?? '');
+        $ancienStatut = $this->statutService->changer(
+            (int) $commande['id'],
+            $cible,
+            $this->userId(),
+            $this->estGestionnaire()
+        );
+        if ($ancienStatut === null) {
+            $this->refuser(409, 'Ce changement de statut n\'est pas autorisé pour votre rôle ou pour l\'état actuel de la commande.');
             return;
         }
-
-        $this->executer('UPDATE Commande SET statut = ? WHERE id = ?', [$cible, (int) $commande['id']]);
 
         $this->session->set('flash_success', 'Statut mis à jour : ' . self::STATUTS[$cible] . '.');
         $this->app->redirect('/commandes/' . (int) $commande['id']);
@@ -310,13 +323,10 @@ class CommandeController
     private function transitionsPermises(array $commande): array
     {
         $permis = [];
-        foreach (self::TRANSITIONS[(string) $commande['statut']] ?? [] as $cible) {
-            if ($cible === 'validated' || $this->estGestionnaire()) {
-                $permis[] = $cible;
-            }
-        }
-
-        return $permis;
+        return CommandeStatutService::transitionsPermises(
+            (string) $commande['statut'],
+            $this->estGestionnaire()
+        );
     }
 
     // ---------- Accès aux données ----------

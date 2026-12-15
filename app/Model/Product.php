@@ -7,6 +7,7 @@ namespace App\Model;
 use flight\ActiveRecord;
 use PDO;
 
+/** @property float $prix */
 class Product extends ActiveRecord
 {
     /** @var mixed */
