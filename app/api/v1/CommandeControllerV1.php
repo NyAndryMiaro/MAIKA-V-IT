@@ -6,8 +6,6 @@ use App\api\Reponse;
 use App\Model\CommandeModel;
 use Flight;
 
-use Flight;
-
 
 class CommandeControllerV1
 {
