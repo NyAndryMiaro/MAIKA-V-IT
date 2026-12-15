@@ -13,11 +13,17 @@ class CommandeControllerV1
         Flight::json($liste);
     }
 
-    public static function lire(int $id): void
+    public static function lire(string|int $id): void
     {
-        $commande = CommandeModel::trouver($id);
+        $commandeId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($commandeId === false) {
+            Flight::jsonHalt(['erreur' => 'ID invalide'], 400);
+            return;
+        }
     
-        if (!$commande) {
+        $commande = CommandeModel::trouver($commandeId);
+    
+        if ($commande === null) {
             Flight::jsonHalt(['erreur' => 'Commande introuvable'], 404);
             return;
         }
@@ -25,4 +31,4 @@ class CommandeControllerV1
         Flight::json($commande, 200);
     }
 
-    }
+}
