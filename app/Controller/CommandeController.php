@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Model\Commande;
+use App\Model\CommandeModel;
 use App\Model\CommandeLine;
 use App\Model\Customer;
 use App\Model\Product;
@@ -52,7 +52,7 @@ class CommandeController
     private $statutService;
 
     /**
-    * @param Engine $app
+     * @param Engine $app
      */
     public function __construct(Engine $app, SimplePdo $db, Session $session, CommandeStatutService $statutService)
     {
@@ -157,15 +157,14 @@ class CommandeController
         try {
             $this->db->beginTransaction();
 
-            $commande = new Commande($this->db);
-            $commande->idCustomer = $this->resoudreClient($saisie['nom'], $saisie['email']);
-            $commande->idUser     = $this->userId();
-            $commande->date       = date('Y-m-d H:i:s');
-            $commande->total      = 0.0;
-            $commande->statut     = 'draft';
-            $commande->insert();
+            $idCommande = CommandeModel::creer([
+                'idCustomer' => $this->resoudreClient($saisie['nom'], $saisie['email']),
+                'idUser'     => $this->userId(),
+                'date'       => date('Y-m-d H:i:s'),
+                'total'      => 0.0,
+                'statut'     => 'draft',
+            ], $this->db);
 
-            $idCommande = (int) $commande->id;
             $this->statutService->enregistrerEtatInitial($idCommande, 'draft', $this->userId());
             $this->enregistrerLignes($idCommande, $saisie['lignes']);
             $this->recalculerTotal($idCommande);
@@ -239,10 +238,11 @@ class CommandeController
         try {
             $this->db->beginTransaction();
 
-            $this->executer(
-                'UPDATE Commande SET idCustomer = ? WHERE id = ?',
-                [$this->resoudreClient($saisie['nom'], $saisie['email']), $idCommande]
-            );
+            $donnees = array_merge($commande, [
+                'idCustomer' => $this->resoudreClient($saisie['nom'], $saisie['email']),
+            ]);
+            CommandeModel::modifier($idCommande, $donnees, $this->db);
+
             $this->executer('DELETE FROM CommandeLine WHERE idOrder = ?', [$idCommande]);
             $this->enregistrerLignes($idCommande, $saisie['lignes']);
             $this->recalculerTotal($idCommande);
@@ -322,7 +322,6 @@ class CommandeController
      */
     private function transitionsPermises(array $commande): array
     {
-        $permis = [];
         return CommandeStatutService::transitionsPermises(
             (string) $commande['statut'],
             $this->estGestionnaire()
@@ -344,14 +343,7 @@ class CommandeController
             return null;
         }
 
-        $commande = $this->ligne(
-            'SELECT c.*, cu.nom AS client_nom, cu.email AS client_email, u.nom AS user_nom
-             FROM Commande c
-             LEFT JOIN Customer cu ON cu.id = c.idCustomer
-             LEFT JOIN User u ON u.id = c.idUser
-             WHERE c.id = ?',
-            [(int) $id]
-        );
+        $commande = CommandeModel::trouver((int) $id, $this->db);
 
         if ($commande === null) {
             $this->refuser(404, 'Commande introuvable.');
@@ -362,6 +354,18 @@ class CommandeController
             $this->refuser(403, 'Accès refusé : cette commande ne vous appartient pas.');
             return null;
         }
+
+        // Champs attendus par les vues (anciennement fournis par les JOIN)
+        $client = $commande['idCustomer'] !== null
+            ? $this->ligne('SELECT nom, email FROM Customer WHERE id = ?', [(int) $commande['idCustomer']])
+            : null;
+        $user = $commande['idUser'] !== null
+            ? $this->ligne('SELECT nom FROM User WHERE id = ?', [(int) $commande['idUser']])
+            : null;
+
+        $commande['client_nom']   = $client['nom'] ?? null;
+        $commande['client_email'] = $client['email'] ?? null;
+        $commande['user_nom']     = $user['nom'] ?? null;
 
         return $commande;
     }
@@ -384,12 +388,14 @@ class CommandeController
      */
     private function recalculerTotal(int $idCommande): void
     {
-        $this->executer(
-            'UPDATE Commande
-             SET total = (SELECT COALESCE(SUM(unit_price * quantite), 0) FROM CommandeLine WHERE idOrder = ?)
-             WHERE id = ?',
-            [$idCommande, $idCommande]
+        $res = $this->ligne(
+            'SELECT COALESCE(SUM(unit_price * quantite), 0) AS total FROM CommandeLine WHERE idOrder = ?',
+            [$idCommande]
         );
+
+        $commande = CommandeModel::trouver($idCommande, $this->db);
+        $commande['total'] = (float) ($res['total'] ?? 0);
+        CommandeModel::modifier($idCommande, $commande, $this->db);
     }
 
     /**
