@@ -23,47 +23,41 @@ class CommandeControllerV1
         }
     }
 
-    public static function creer(): void
-    {
-        $data = json_decode(Flight::request()->getBody(), true);
-        if (!is_array($data)) {
-            Reponse::erreur('Corps JSON invalide', 400);
-            return;
-        }
-
-        $dateValidation = $data['date'] ?? date('Y-m-d');
-        $erreurs = CommandeModel::valider([
-            'statut' => $data['statut'] ?? '',
-            'date'   => $dateValidation,
-            'total'  => $data['total'] ?? 0,
-        ]);
-
-        if (!empty($erreurs)) {
-            $details = [];
-            foreach ($erreurs as $champ => $msg) {
-                $details[] = "$champ : $msg";
-            }
-            Reponse::erreur(implode(', ', $details), 400);
-            return;
-        }
-
-        try {
-            $id = CommandeModel::creer([
-                'idCustomer' => isset($data['idCustomer']) ? (int) $data['idCustomer'] : null,
-                'idUser'     => isset($data['idUser']) ? (int) $data['idUser'] : null,
-                'date'       => isset($data['date']) ? (string) $data['date'] : date('Y-m-d H:i:s'),
-                'total'      => isset($data['total']) ? (float) $data['total'] : 0,
-                'statut'     => (string) $data['statut'],
-            ]);
-        } catch (\Throwable $e) {
-            Reponse::erreur('Erreur lors de la création', 400);
-            return;
-        }
-
-        $commande = CommandeModel::trouver($id);
-        Flight::response()->header('Location', '/api/v1/commandes/' . $id);
-        Flight::json($commande ?? ['id' => $id], 201);
+public static function creer(): void
+{
+    $data = json_decode(Flight::request()->getBody(), true);
+    if (!is_array($data)) {
+        Reponse::erreur('Corps JSON invalide', 400);
+        return;
     }
+
+    $client = trim((string) ($data['client'] ?? ''));
+    if ($client === '') {
+        Reponse::erreur('Le champ "client" est obligatoire', 400);
+        return;
+    }
+    if (empty($data['statut'])) {
+        Reponse::erreur('Le champ "statut" est obligatoire', 400);
+        return;
+    }
+
+    try {
+        $id = CommandeModel::creer([
+            'client'     => $client,
+            'idCustomer' => isset($data['idCustomer']) ? (int) $data['idCustomer'] : null,
+            'idUser'     => isset($data['idUser']) ? (int) $data['idUser'] : null,
+            'date'       => $data['date'] ?? date('Y-m-d H:i:s'),
+            'total'      => isset($data['total']) ? (float) $data['total'] : 0,
+            'statut'     => (string) $data['statut'],
+        ]);
+    } catch (\Throwable $e) {
+        Reponse::erreur('Données invalides ou erreur lors de la création', 400);
+        return;
+    }
+
+    Flight::response()->header('Location', '/api/v1/commandes/' . $id);
+    Reponse::ok(CommandeModel::trouver($id) ?? ['id' => $id], 201);
+}
 
     public static function modifier(string|int $id): void
     {
@@ -86,7 +80,7 @@ class CommandeControllerV1
         }
     
         // On ne garde que les champs modifiables ; les autres restent ceux de la base
-        $champs = array_intersect_key($data, array_flip(['idCustomer', 'idUser', 'date', 'total', 'statut']));
+        $champs = array_intersect_key($data, array_flip(['client', 'idCustomer', 'idUser', 'date', 'total', 'statut']));
         $donnees = array_merge($existante, $champs);
     
         // Si la base stocke "AAAA-MM-JJ HH:MM:SS", on extrait la date pour valider le format AAAA-MM-JJ

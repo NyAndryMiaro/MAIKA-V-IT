@@ -26,22 +26,23 @@ class CommandeModel
         return $row === false ? null : $row;
     }
 
-    public static function creer(array $data, ?PDO $pdo = null): int
-    {
-        $pdo ??= Flight::db();
-        $stmt = $pdo->prepare(
-            'INSERT INTO Commande (idCustomer, idUser, date, total, statut)
-             VALUES (:idCustomer, :idUser, :date, :total, :statut)'
-        );
-        $stmt->execute([
-            ':idCustomer' => $data['idCustomer'] ?? null,
-            ':idUser'     => $data['idUser'] ?? null,
-            ':date'       => $data['date'] ?? null,
-            ':total'      => $data['total'] ?? null,
-            ':statut'     => $data['statut'],
-        ]);
-        return (int) $pdo->lastInsertId();
-    }
+public static function creer(array $data, ?PDO $pdo = null): int
+{
+    $pdo ??= Flight::db();
+    $stmt = $pdo->prepare(
+        'INSERT INTO Commande (client, idCustomer, idUser, date, total, statut)
+         VALUES (:client, :idCustomer, :idUser, :date, :total, :statut)'
+    );
+    $stmt->execute([
+        ':client'     => $data['client'] ?? '',
+        ':idCustomer' => $data['idCustomer'] ?? null,
+        ':idUser'     => $data['idUser'] ?? null,
+        ':date'       => $data['date'] ?? null,
+        ':total'      => $data['total'] ?? null,
+        ':statut'     => $data['statut'],
+    ]);
+    return (int) $pdo->lastInsertId();
+}
 
     public static function modifier(int $id, array $data, ?PDO $pdo = null): bool
     {
