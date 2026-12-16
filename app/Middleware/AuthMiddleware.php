@@ -39,23 +39,13 @@ class AuthMiddleware
     {
         $userId = $this->session->get('user_id');
         if ($userId !== null) {
-            $verifiedAt = $this->db->fetchField(
-                'SELECT email_verified_at FROM User WHERE id = ?',
+            $role = $this->db->fetchField(
+                'SELECT r.nom FROM RoleUser ru JOIN Role r ON r.id = ru.idRole
+                 WHERE ru.idUser = ? ORDER BY r.id DESC LIMIT 1',
                 [(int) $userId]
             );
-            if ($verifiedAt !== null && $verifiedAt !== false && $verifiedAt !== '') {
-                $role = $this->db->fetchField(
-                    'SELECT r.nom FROM RoleUser ru JOIN Role r ON r.id = ru.idRole
-                     WHERE ru.idUser = ? ORDER BY r.id DESC LIMIT 1',
-                    [(int) $userId]
-                );
-                $this->session->set('user_role', is_string($role) && $role !== '' ? $role : null);
-                return;
-            }
-
-            $this->session->clear();
-            $this->session->regenerate(true);
-            $this->session->set('flash_error', 'Veuillez vérifier votre adresse e-mail pour accéder à votre compte.');
+            $this->session->set('user_role', is_string($role) && $role !== '' ? $role : null);
+            return;
         }
 
         // On envoie l'en-tête puis on arrête tout : le controller ne doit pas s'exécuter

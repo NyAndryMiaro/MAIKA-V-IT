@@ -4,7 +4,6 @@ use App\Controller\ClientController;
 use App\Controller\AdminController;
 use App\Controller\CommandeController;
 use App\Controller\DashboardController;
-use App\Controller\EmailVerificationController;
 use App\Controller\HomeController;
 use App\Controller\InscriptionController;
 use App\Controller\LoginController;
@@ -47,9 +46,6 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/logout', [LoginController::class, 'logout']);
         $router->get('/inscription', [InscriptionController::class, 'formulaire']);
         $router->post('/inscription', [InscriptionController::class, 'inscrire']);
-        $router->get('/email-verification/confirmer', [EmailVerificationController::class, 'confirmerFormulaire']);
-        $router->post('/email-verification/confirmer', [EmailVerificationController::class, 'confirmer']);
-        $router->post('/email-verification/renvoyer', [EmailVerificationController::class, 'renvoyer']);
 
         // Connecté : commandes (droits fins dans le controller) et profil
         $router->group('', function (Router $router) {

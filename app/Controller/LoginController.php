@@ -91,17 +91,6 @@ class LoginController
             return;
         }
 
-        if ($user->email_verified_at === null || $user->email_verified_at === '') {
-            $this->auditLog->record('login_failed', null, (int) $user->id, 'User', (int) $user->id);
-            $this->app->response()->status(403);
-            $this->app->render('authentification/login-inscription', [
-                'login_error' => 'Veuillez vérifier votre adresse e-mail avant de vous connecter.',
-                'old_login'   => ['email' => $email],
-                'csrf_token'  => Csrf::token($this->session),
-            ]);
-            return;
-        }
-
         // Rôle le plus élevé de l'utilisateur (Administrateur > Gestionnaire > Utilisateur)
         $role = $this->db->fetchField(
             'SELECT r.nom FROM RoleUser ru JOIN Role r ON r.id = ru.idRole

@@ -158,11 +158,9 @@ Do **not** put `$_ENV[...]` expressions inside `config.php`. Runway rewrites tha
 
 Full env→config map: **`AGENTS.md`**.
 
-### Vérification des adresses e-mail
+### Inscription simple
 
-Après l’inscription, l’utilisateur doit confirmer son adresse avant de se connecter. Les liens expirent après 24 heures et peuvent être redemandés depuis `/login` (délai anti-abus de 60 secondes). Un changement d’adresse reste en attente jusqu’à confirmation; l’adresse actuelle continue de fonctionner jusque-là.
-
-Configurez `APP_URL` avec l’origine publique du site (par exemple `https://exemple.fr`, sans chemin), `FLIGHT_BASE_URL` avec le sous-chemin éventuel, puis `MAIL_FROM` avec une adresse d’expédition valide. L’hébergement PHP doit autoriser `mail()` et disposer d’un MTA configuré. Après mise à jour, appliquez `php runway migrate`.
+L’inscription se fait sans vérification d’adresse e-mail : après avoir rempli le formulaire, l’utilisateur est enregistré et peut se connecter immédiatement. Aucun e-mail n’est envoyé. Un changement d’adresse dans le profil est enregistré directement après validation.
 
 ### Journal des actions sensibles
 

@@ -6,7 +6,6 @@ namespace App\Controller;
 
 use App\Utils\Requetes;
 use App\Utils\Csrf;
-use App\Utils\EmailVerificationService;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -24,18 +23,14 @@ class ProfilController
     /** @var Session */
     private $session;
 
-    /** @var EmailVerificationService */
-    private $emailVerification;
-
     /**
     * @param Engine $app
      */
-    public function __construct(Engine $app, SimplePdo $db, Session $session, EmailVerificationService $emailVerification)
+    public function __construct(Engine $app, SimplePdo $db, Session $session)
     {
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
-        $this->emailVerification = $emailVerification;
     }
 
     public function index(): void
@@ -68,11 +63,8 @@ class ProfilController
             $erreurs['email'] = 'Email invalide.';
         } else {
             $autre = $this->ligne(
-                'SELECT id FROM User
-                 WHERE id != ? AND (email = ? OR id IN (
-                     SELECT user_id FROM EmailVerification WHERE target_email = ?
-                 ))',
-                [$id, $email, $email]
+                'SELECT id FROM User WHERE id != ? AND email = ?',
+                [$id, $email]
             );
             if ($autre !== null) {
                 $erreurs['email'] = 'Cet email est déjà utilisé par un autre compte.';
@@ -84,26 +76,8 @@ class ProfilController
             return;
         }
 
-        $user = $this->utilisateur();
-        $currentEmail = strtolower((string) $user['email']);
-        $this->executer('UPDATE User SET nom = ? WHERE id = ?', [$nom, $id]);
+        $this->executer('UPDATE User SET nom = ?, email = ? WHERE id = ?', [$nom, $email, $id]);
         $this->session->set('user_nom', $nom);
-
-        if ($email !== $currentEmail) {
-            $sent = $this->emailVerification->issue($id, $email);
-            $this->session->set(
-                $sent ? 'flash_success' : 'flash_error',
-                $sent
-                    ? 'Profil mis à jour. Confirmez la nouvelle adresse via le lien envoyé à ' . $email . '. Votre adresse actuelle reste active jusque-là.'
-                    : 'Profil mis à jour, mais l’envoi du lien a échoué. Votre adresse actuelle reste active; réessayez plus tard.'
-            );
-            $this->app->redirect('/profil');
-            return;
-        }
-
-        // Une nouvelle soumission de l'adresse actuelle annule une demande en attente.
-        $this->executer('DELETE FROM EmailVerification WHERE user_id = ?', [$id]);
-
         $this->session->set('flash_success', 'Profil mis à jour.');
         $this->app->redirect('/profil');
     }
@@ -157,8 +131,7 @@ class ProfilController
     private function utilisateur(): array
     {
         return $this->ligne(
-            'SELECT u.id, u.nom, u.email, u.motdepasse, u.email_verified_at, ev.target_email AS pending_email
-             FROM User u LEFT JOIN EmailVerification ev ON ev.user_id = u.id WHERE u.id = ?',
+            'SELECT id, nom, email, motdepasse FROM User WHERE id = ?',
             [$this->userId()]
         ) ?? [];
     }
