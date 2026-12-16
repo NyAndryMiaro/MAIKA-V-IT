@@ -80,7 +80,7 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 - Prefer **`flightphp/session`** (already wired) over raw `$_SESSION`.
 - When you add login: regenerate session id after privilege change; use HTTPS in production; set cookie flags appropriately for your deploy.
 - Do not store passwords in plain text; use `password_hash` / `password_verify` (or a maintained auth library).
-- CSRF protection is not global: every cookie-session POST that changes state must use CSRF (or an equivalent control). Login, registration, logout, profile/password changes, email verification, deletions/restorations, and admin role changes use `App\Utils\Csrf`; apply the same protection to any other state-changing forms added later. See Flight security docs.
+- CSRF protection is not global: every cookie-session POST that changes state must use CSRF (or an equivalent control). Login, registration, logout, profile/password changes, deletions/restorations, and admin role changes use `App\Utils\Csrf`; apply the same protection to any other state-changing forms added later. See Flight security docs.
 
 ---
 

@@ -9,7 +9,6 @@ use App\Model\RoleUser;
 use App\Model\User;
 use App\Utils\AuditLogService;
 use App\Utils\Csrf;
-use App\Utils\EmailVerificationService;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -25,9 +24,6 @@ class InscriptionController
     /** @var Session */
     private $session;
 
-    /** @var EmailVerificationService */
-    private $emailVerification;
-
     /** @var AuditLogService */
     private $auditLog;
 
@@ -38,14 +34,12 @@ class InscriptionController
         Engine $app,
         SimplePdo $db,
         Session $session,
-        EmailVerificationService $emailVerification,
         AuditLogService $auditLog
     )
     {
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
-        $this->emailVerification = $emailVerification;
         $this->auditLog = $auditLog;
     }
 
@@ -148,13 +142,7 @@ class InscriptionController
             return;
         }
 
-        $sent = $this->emailVerification->issue((int) $user->id, $email);
-        $this->session->set(
-            $sent ? 'flash_success' : 'flash_error',
-            $sent
-                ? 'Compte créé. Un lien de vérification a été envoyé à ' . $email . '.'
-                : 'Compte créé, mais l’envoi du lien a échoué. Utilisez le formulaire de renvoi ci-dessous.'
-        );
+        $this->session->set('flash_success', 'Compte créé. Vous pouvez maintenant vous connecter.');
         $this->app->redirect('/login');
     }
 

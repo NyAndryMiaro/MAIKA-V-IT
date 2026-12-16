@@ -9,17 +9,6 @@
     <h1 class="auth-title">Mes informations</h1>
 
     {% if erreurs_profil.general is defined %}<p class="alert-error" role="alert">{{ erreurs_profil.general }}</p>{% endif %}
-    {% if user.email_verified_at is empty %}
-        <p class="alert-error" role="status">Votre adresse e-mail n’est pas encore vérifiée. Un lien vous a été envoyé lors de l’inscription.</p>
-    {% endif %}
-    {% if user.pending_email is defined and user.pending_email %}
-        <p class="alert-success" role="status">Confirmation en attente pour {{ user.pending_email }}. L’adresse actuelle reste utilisée jusqu’à la confirmation.</p>
-        <form class="auth-form" action="{{ base_url }}email-verification/renvoyer" method="post">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <input type="hidden" name="email" value="{{ user.pending_email }}">
-            <button class="btn-secondaire" type="submit">Renvoyer le lien de confirmation</button>
-        </form>
-    {% endif %}
 
     <form class="auth-form" action="{{ base_url }}profil" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

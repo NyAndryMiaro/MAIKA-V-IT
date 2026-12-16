@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Model;
 
+use DateTime;
 use Flight;
 use PDO;
 
@@ -72,4 +73,40 @@ class CommandeModel
         $stmt->execute([':id' => $id]);
         return $stmt->rowCount() > 0;
     }
+
+
+    public static function valider(array $data): array
+    {
+        $erreurs = [];
+    
+        // 1. Statut parmi la liste autorisée
+        $statutsAutorises = ['draft', 'validated', 'delivered', 'cancelled'];
+        if (!isset($data['statut']) || !is_string($data['statut']) || !in_array($data['statut'], $statutsAutorises, true)) {
+            $erreurs['statut'] = 'statut invalide (' . implode(', ', $statutsAutorises) . ')';
+        }
+    
+        // 2. Date au format strict AAAA-MM-JJ
+        $dateStr = isset($data['date']) && is_string($data['date']) ? $data['date'] : '';
+        $dt = DateTime::createFromFormat('Y-m-d', $dateStr);
+        if ($dt === false || $dt->format('Y-m-d') !== $dateStr) {
+            $erreurs['date'] = 'format AAAA-MM-JJ attendu';
+        }
+    
+        // 3. Total numérique et positif (ou nul)
+        if (isset($data['total']) && $data['total'] !== null) {
+            if (!is_numeric($data['total']) || (float) $data['total'] < 0) {
+                $erreurs['total'] = 'nombre positif attendu';
+            }
+        }
+    
+        // 4. Identifiants optionnels (null autorisé, sinon entier)
+        foreach (['idCustomer', 'idUser'] as $cle) {
+            if (array_key_exists($cle, $data) && $data[$cle] !== null && filter_var($data[$cle], FILTER_VALIDATE_INT) === false) {
+                $erreurs[$cle] = 'entier attendu';
+            }
+        }
+    
+        return $erreurs;
+    }
+
 }

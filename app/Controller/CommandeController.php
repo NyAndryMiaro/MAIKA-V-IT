@@ -491,7 +491,41 @@ class CommandeController
             ];
         }
 
+        $erreurCommande = $this->validerCommande([
+            'statut'     => 'draft',
+            'date'       => date('Y-m-d'),
+            'total'      => 0,
+            'idCustomer' => null,
+            'idUser'     => $this->userId(),
+        ]);
+        if ($erreurCommande !== null) {
+            return [$erreurCommande, $saisie];
+        }
+
         return [null, $saisie];
+    }
+
+    /**
+     * Appelle la validation partagée du modèle pour les champs de commande.
+     *
+     * @param array<string,mixed> $donnees
+     */
+    private function validerCommande(array $donnees): ?string
+    {
+        $date = is_string($donnees['date'] ?? null) ? substr($donnees['date'], 0, 10) : '';
+        $erreurs = CommandeModel::valider([
+            'statut'     => $donnees['statut'] ?? '',
+            'date'       => $date,
+            'total'      => $donnees['total'] ?? 0,
+            'idCustomer' => $donnees['idCustomer'] ?? null,
+            'idUser'     => $donnees['idUser'] ?? null,
+        ]);
+
+        foreach ($erreurs as $champ => $message) {
+            return $champ . ' : ' . $message;
+        }
+
+        return null;
     }
 
     // ---------- Affichage ----------
