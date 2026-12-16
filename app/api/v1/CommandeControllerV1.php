@@ -1,14 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\api\v1;
 
 use App\api\Reponse;
 use App\Model\CommandeModel;
 use Flight;
 
-
 class CommandeControllerV1
 {
+    private const CHAMPS = ['client', 'idCustomer', 'idUser', 'date', 'total', 'statut'];
+
     public static function lister(): void
     {
         Reponse::ok(CommandeModel::lister());
@@ -16,119 +19,165 @@ class CommandeControllerV1
 
     public static function lire(string|int $id): void
     {
-        $commandeId = filter_var($id, FILTER_VALIDATE_INT);
-        if ($commandeId === false || $commandeId <= 0) {
-            Reponse::erreur('ID invalide', 400);
+        $commande = self::charger($id);
+        if ($commande === null) {
             return;
         }
+
+        Reponse::ok($commande);
     }
 
-public static function creer(): void
-{
-    $data = json_decode(Flight::request()->getBody(), true);
-    if (!is_array($data)) {
-        Reponse::erreur('Corps JSON invalide', 400);
-        return;
-    }
+    public static function creer(): void
+    {
+        $data = self::lireCorps();
+        if ($data === null) {
+            return;
+        }
 
-    $client = trim((string) ($data['client'] ?? ''));
-    if ($client === '') {
-        Reponse::erreur('Le champ "client" est obligatoire', 400);
-        return;
-    }
-    if (empty($data['statut'])) {
-        Reponse::erreur('Le champ "statut" est obligatoire', 400);
-        return;
-    }
+        $champs = [
+            'client'     => $data['client'] ?? '',
+            'idCustomer' => $data['idCustomer'] ?? null,
+            'idUser'     => $data['idUser'] ?? null,
+            'date'       => $data['date'] ?? date('Y-m-d'),
+            'total'      => $data['total'] ?? 0,
+            'statut'     => $data['statut'] ?? '',
+        ];
 
-    try {
-        $id = CommandeModel::creer([
-            'client'     => $client,
-            'idCustomer' => isset($data['idCustomer']) ? (int) $data['idCustomer'] : null,
-            'idUser'     => isset($data['idUser']) ? (int) $data['idUser'] : null,
-            'date'       => $data['date'] ?? date('Y-m-d H:i:s'),
-            'total'      => isset($data['total']) ? (float) $data['total'] : 0,
-            'statut'     => (string) $data['statut'],
-        ]);
-    } catch (\Throwable $e) {
-        Reponse::erreur('Données invalides ou erreur lors de la création', 400);
-        return;
-    }
+        $erreurs = CommandeModel::valider($champs);
+        if ($erreurs !== []) {
+            Reponse::erreur(self::messageErreurs($erreurs), 400);
+            return;
+        }
 
-    Flight::response()->header('Location', '/api/v1/commandes/' . $id);
-    Reponse::ok(CommandeModel::trouver($id) ?? ['id' => $id], 201);
-}
+        $champs['client'] = trim($champs['client']);
+        $champs['date']   = $data['date'] ?? date('Y-m-d H:i:s');
+
+        try {
+            $id = CommandeModel::creer($champs);
+        } catch (\Throwable $e) {
+            self::erreurBase($e);
+            return;
+        }
+
+        Flight::response()->header('Location', '/api/v1/commandes/' . $id);
+        Reponse::ok(CommandeModel::trouver($id), 201);
+    }
 
     public static function modifier(string|int $id): void
     {
-        $commandeId = filter_var($id, FILTER_VALIDATE_INT);
-        if ($commandeId === false || $commandeId <= 0) {
-            Reponse::erreur('ID invalide', 400);
-            return;
-        }
-    
-        $data = json_decode(Flight::request()->getBody(), true);
-        if (!is_array($data)) {
-            Reponse::erreur('Corps JSON invalide', 400);
-            return;
-        }
-    
-        $existante = CommandeModel::trouver($commandeId);
+        $existante = self::charger($id);
         if ($existante === null) {
-            Reponse::erreur('Commande introuvable', 404);
             return;
         }
-    
-        // On ne garde que les champs modifiables ; les autres restent ceux de la base
-        $champs = array_intersect_key($data, array_flip(['client', 'idCustomer', 'idUser', 'date', 'total', 'statut']));
+
+        $data = self::lireCorps();
+        if ($data === null) {
+            return;
+        }
+
+        // Seuls les champs modifiables sont pris en compte
+        $champs  = array_intersect_key($data, array_flip(self::CHAMPS));
         $donnees = array_merge($existante, $champs);
-    
-        // Si la base stocke "AAAA-MM-JJ HH:MM:SS", on extrait la date pour valider le format AAAA-MM-JJ
-        $dateAValider = is_string($donnees['date'] ?? null)
-            ? substr($donnees['date'], 0, 10)
-            : '';
-    
-        $erreurs = CommandeModel::valider([
-            'statut'     => $donnees['statut'] ?? '',
-            'date'       => $dateAValider,
-            'total'      => $donnees['total'] ?? 0,
-            'idCustomer' => $donnees['idCustomer'] ?? null,
-            'idUser'     => $donnees['idUser'] ?? null,
-        ]);
-    
-        if (!empty($erreurs)) {
-            $details = [];
-            foreach ($erreurs as $champ => $msg) {
-                $details[] = "$champ : $msg";
-            }
-            Reponse::erreur(implode(', ', $details), 400);
+
+        $aValider = $donnees;
+        if (!array_key_exists('client', $champs)) {
+            // client non envoyé : on garde celui de la base sans le revalider
+            unset($aValider['client']);
+        }
+        if (!array_key_exists('date', $champs)) {
+            // date venant de la base : on retire l'heure
+            $aValider['date'] = substr((string) $existante['date'], 0, 10);
+        }
+
+        $erreurs = CommandeModel::valider($aValider);
+        if ($erreurs !== []) {
+            Reponse::erreur(self::messageErreurs($erreurs), 400);
             return;
         }
-    
-        CommandeModel::modifier($commandeId, $donnees);
-    
+
+        if (array_key_exists('client', $champs)) {
+            $donnees['client'] = trim($donnees['client']);
+        }
+
+        $commandeId = (int) $existante['id'];
+
+        try {
+            CommandeModel::modifier($commandeId, $donnees);
+        } catch (\Throwable $e) {
+            self::erreurBase($e);
+            return;
+        }
+
         Reponse::ok(CommandeModel::trouver($commandeId));
     }
 
     public static function supprimer(string|int $id): void
     {
-        $commandeId = filter_var($id, FILTER_VALIDATE_INT);
-        if ($commandeId === false || $commandeId <= 0) {
-            Reponse::erreur('ID invalide', 400);
+        $commande = self::charger($id);
+        if ($commande === null) {
             return;
         }
 
-        if (CommandeModel::trouver($commandeId) === null) {
-            Reponse::erreur('Commande introuvable', 404);
+        try {
+            CommandeModel::supprimer((int) $commande['id']);
+        } catch (\Throwable $e) {
+            self::erreurBase($e);
             return;
         }
 
-        CommandeModel::supprimer($commandeId);
-
-        // 204 : succès, sans corps
         Flight::response()->status(204);
     }
 
-    
+    // ---------- Aides ----------
 
+    /** Retourne la commande, ou répond 400/404 et retourne null. */
+    private static function charger(string|int $id): ?array
+    {
+        $commandeId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($commandeId === false || $commandeId <= 0) {
+            Reponse::erreur('ID invalide', 400);
+            return null;
+        }
+
+        $commande = CommandeModel::trouver($commandeId);
+        if ($commande === null) {
+            Reponse::erreur('Commande introuvable', 404);
+        }
+
+        return $commande;
+    }
+
+    /** Retourne le corps JSON décodé, ou répond 400 et retourne null. */
+    private static function lireCorps(): ?array
+    {
+        $data = json_decode(Flight::request()->getBody(), true);
+        if (!is_array($data)) {
+            Reponse::erreur('Corps JSON invalide', 400);
+            return null;
+        }
+
+        return $data;
+    }
+
+    private static function messageErreurs(array $erreurs): string
+    {
+        $details = [];
+        foreach ($erreurs as $champ => $message) {
+            $details[] = "$champ : $message";
+        }
+
+        return implode(', ', $details);
+    }
+
+    /** Contrainte de base violée : 400. Autre problème : 500. */
+    private static function erreurBase(\Throwable $e): void
+    {
+        if ($e instanceof \PDOException && (string) $e->getCode() === '23000') {
+            Reponse::erreur('Contrainte non respectée (référence idCustomer, idUser ou commande liée)', 400);
+            return;
+        }
+
+        error_log($e->getMessage());
+        Reponse::erreur('Erreur interne', 500);
+    }
 }

@@ -158,6 +158,7 @@ class CommandeController
             $this->db->beginTransaction();
 
             $idCommande = CommandeModel::creer([
+                'client'     => $saisie['nom'],
                 'idCustomer' => $this->resoudreClient($saisie['nom'], $saisie['email']),
                 'idUser'     => $this->userId(),
                 'date'       => date('Y-m-d H:i:s'),
@@ -239,6 +240,7 @@ class CommandeController
             $this->db->beginTransaction();
 
             $donnees = array_merge($commande, [
+                'client'     => $saisie['nom'],
                 'idCustomer' => $this->resoudreClient($saisie['nom'], $saisie['email']),
             ]);
             CommandeModel::modifier($idCommande, $donnees, $this->db);
@@ -491,13 +493,19 @@ class CommandeController
             ];
         }
 
-        $erreurCommande = $this->validerCommande([
+        $donnees = [
             'statut'     => 'draft',
             'date'       => date('Y-m-d'),
             'total'      => 0,
             'idCustomer' => null,
             'idUser'     => $this->userId(),
-        ]);
+        ];
+        // Le client est facultatif sur le formulaire web
+        if ($nom !== '') {
+            $donnees['client'] = $nom;
+        }
+
+        $erreurCommande = $this->validerCommande($donnees);
         if ($erreurCommande !== null) {
             return [$erreurCommande, $saisie];
         }
@@ -512,16 +520,7 @@ class CommandeController
      */
     private function validerCommande(array $donnees): ?string
     {
-        $date = is_string($donnees['date'] ?? null) ? substr($donnees['date'], 0, 10) : '';
-        $erreurs = CommandeModel::valider([
-            'statut'     => $donnees['statut'] ?? '',
-            'date'       => $date,
-            'total'      => $donnees['total'] ?? 0,
-            'idCustomer' => $donnees['idCustomer'] ?? null,
-            'idUser'     => $donnees['idUser'] ?? null,
-        ]);
-
-        foreach ($erreurs as $champ => $message) {
+        foreach (CommandeModel::valider($donnees) as $champ => $message) {
             return $champ . ' : ' . $message;
         }
 
