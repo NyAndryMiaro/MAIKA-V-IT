@@ -11,3 +11,13 @@ Flight::group('/api/v1', function () {
     Flight::route('PUT /commandes/@id:[0-9]+',    [CommandeControllerV1::class, 'modifier']);
     Flight::route('DELETE /commandes/@id:[0-9]+', [CommandeControllerV1::class, 'supprimer']);
 });
+
+Flight::group('/api/v2', function () {
+    $c = \App\api\v2\CommandeControllerV2::class;
+
+    Flight::route('GET /commandes',               [$c, 'lister']);
+    Flight::route('GET /commandes/@id:[0-9]+',    [$c, 'lire']);
+    Flight::route('POST /commandes',              [$c, 'creer']);
+    Flight::route('PUT /commandes/@id:[0-9]+',    [$c, 'modifier']);
+    Flight::route('DELETE /commandes/@id:[0-9]+', [$c, 'supprimer']);
+});

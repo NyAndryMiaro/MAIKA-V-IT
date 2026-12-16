@@ -14,7 +14,7 @@ class CommandeControllerV1
 
     public static function lister(): void
     {
-        Reponse::ok(CommandeModel::lister());
+        Reponse::ok(array_map([CommandePresenterV1::class, 'presenter'], CommandeModel::lister()));
     }
 
     public static function lire(string|int $id): void
@@ -24,7 +24,7 @@ class CommandeControllerV1
             return;
         }
 
-        Reponse::ok($commande);
+        RReponse::ok(CommandePresenterV1::presenter($commande));
     }
 
     public static function creer(): void
@@ -60,7 +60,7 @@ class CommandeControllerV1
         }
 
         Flight::response()->header('Location', '/api/v1/commandes/' . $id);
-        Reponse::ok(CommandeModel::trouver($id), 201);
+        Reponse::ok(CommandePresenterV1::presenter(CommandeModel::trouver($id)), 201);
     }
 
     public static function modifier(string|int $id): void
@@ -108,7 +108,7 @@ class CommandeControllerV1
             return;
         }
 
-        Reponse::ok(CommandeModel::trouver($commandeId));
+        Reponse::ok(CommandePresenterV1::presenter(CommandeModel::trouver($commandeId)));
     }
 
     public static function supprimer(string|int $id): void

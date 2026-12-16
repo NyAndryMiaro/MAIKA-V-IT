@@ -91,6 +91,11 @@ require __DIR__ . $ds . '..' . $ds . 'api' . $ds . 'routes.php';
 $app->map('notFound', function () use ($app) {
     $path = (string) parse_url($app->request()->url, PHP_URL_PATH);
 
+        if (str_starts_with($path, '/api/v2/')) {
+        Reponse::erreurV2('INTROUVABLE', 'Route introuvable', 404);
+        return;
+    }
+
     if ($path === '/api' || str_starts_with($path, '/api/')) {
         Reponse::erreur('Route introuvable', 404);
         return;
