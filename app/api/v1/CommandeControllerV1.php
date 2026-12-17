@@ -24,7 +24,7 @@ class CommandeControllerV1
             return;
         }
 
-        RReponse::ok(CommandePresenterV1::presenter($commande));
+        Reponse::ok(CommandePresenterV1::presenter($commande));
     }
 
     public static function creer(): void
@@ -85,8 +85,13 @@ class CommandeControllerV1
             unset($aValider['client']);
         }
         if (!array_key_exists('date', $champs)) {
-            // date venant de la base : on retire l'heure
-            $aValider['date'] = substr((string) $existante['date'], 0, 10);
+            if ($existante['date'] === null) {
+                // pas de date en base : rien à valider
+                unset($aValider['date']);
+            } else {
+                // date venant de la base : on retire l'heure
+                $aValider['date'] = substr((string) $existante['date'], 0, 10);
+            }
         }
 
         $erreurs = CommandeModel::valider($aValider);

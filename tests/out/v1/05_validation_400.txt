@@ -1,0 +1,3 @@
+HTTP 400
+Content-Type: application/json
+{"erreur":"client : obligatoire, statut : valeur attendue : draft, validated, delivered, cancelled, total : nombre positif attendu"}

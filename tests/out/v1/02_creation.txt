@@ -1,0 +1,4 @@
+HTTP 201
+Content-Type: application/json
+Location: /api/v1/commandes/ID
+{"id":ID,"idCustomer":null,"date":"2026-12-15","total":1000,"statut":"draft","idUser":null,"client":"Test"}

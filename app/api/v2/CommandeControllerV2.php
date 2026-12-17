@@ -102,7 +102,11 @@ class CommandeControllerV2
             unset($aValider['client']);
         }
         if (!array_key_exists('date', $champs)) {
-            $aValider['date'] = substr((string) $existante['date'], 0, 10);
+            if ($existante['date'] === null) {
+                unset($aValider['date']);
+            } else {
+                $aValider['date'] = substr((string) $existante['date'], 0, 10);
+            }
         }
 
         $erreurs = CommandeModel::valider($aValider);

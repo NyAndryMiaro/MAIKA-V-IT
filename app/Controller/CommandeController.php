@@ -466,7 +466,7 @@ class CommandeController
         $saisie = ['nom' => $nom, 'email' => $email, 'lignes_brutes' => $brutes, 'lignes' => []];
 
         if (($nom === '') !== ($email === '')) {
-            return ['Renseigne le nom et l\'email du client, ou laisse les deux vides.', $saisie];
+            return ['Renseigne le nom et l\'email du client.', $saisie];
         }
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return ['Email invalide.', $saisie];
@@ -475,6 +475,7 @@ class CommandeController
             return ['Ajoute au moins une ligne de produit.', $saisie];
         }
 
+        $total = 0.0;
         foreach ($brutes as $l) {
             if ($l['idProduct'] <= 0 || $l['quantite'] <= 0) {
                 return ['Ligne invalide : produit ou quantité manquant.', $saisie];
@@ -486,26 +487,25 @@ class CommandeController
                 return ['Produit introuvable (id ' . $l['idProduct'] . ').', $saisie];
             }
 
+            $prix = (float) $product->prix;
+
             $saisie['lignes'][] = [
                 'idProduct'  => $l['idProduct'],
                 'quantite'   => $l['quantite'],
-                'unit_price' => (float) $product->prix,
+                'unit_price' => $prix,
             ];
+            $total += $prix * $l['quantite'];
         }
 
-        $donnees = [
+        // Validation partagée avec l'API : mêmes règles (client obligatoire, statut, date, total, ids)
+        $erreurCommande = $this->validerCommande([
+            'client'     => $nom,
             'statut'     => 'draft',
             'date'       => date('Y-m-d'),
-            'total'      => 0,
+            'total'      => $total,
             'idCustomer' => null,
             'idUser'     => $this->userId(),
-        ];
-        // Le client est facultatif sur le formulaire web
-        if ($nom !== '') {
-            $donnees['client'] = $nom;
-        }
-
-        $erreurCommande = $this->validerCommande($donnees);
+        ]);
         if ($erreurCommande !== null) {
             return [$erreurCommande, $saisie];
         }
@@ -514,7 +514,7 @@ class CommandeController
     }
 
     /**
-     * Appelle la validation partagée du modèle pour les champs de commande.
+     * Appelle la validation partagée du modèle et retourne la première erreur.
      *
      * @param array<string,mixed> $donnees
      */

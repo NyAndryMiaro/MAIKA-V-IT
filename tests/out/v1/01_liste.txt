@@ -1,0 +1,3 @@
+HTTP 200
+Content-Type: application/json
+[{"id":11,"idCustomer":null,"date":"2026-12-15 08:39:37","total":18000,"statut":"draft","idUser":null,"client":""},{"id":12,"idCustomer":null,"date":"2026-12-15 08:48:49","total":18000,"statut":"draft","idUser":null,"client":""},{"id":13,"idCustomer":null,"date":"2026-12-15 10:03:53","total":18000,"statut":"draft","idUser":null,"client":""},{"id":14,"idCustomer":null,"date":"2026-12-16 05:00:39","total":18000,"statut":"draft","idUser":null,"client":"Rakoto"}]

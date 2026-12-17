@@ -1,0 +1,3 @@
+HTTP 200
+Content-Type: application/json
+{"id":ID,"idCustomer":null,"date":"2026-12-15","total":1000,"statut":"draft","idUser":null,"client":"Test"}
